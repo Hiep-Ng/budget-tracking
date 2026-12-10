@@ -1,50 +1,35 @@
 
+import { Suspense } from 'react'
+import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/session'
 import { logoutAction } from '@/app/actions/auth'
 
-export default async function DashboardPage() {
+async function DashboardContent() {
   const user = await getCurrentUser()
 
   if (!user) {
-    return null
+    redirect('/login')
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 p-8">
-      <div className="mx-auto max-w-5xl">
-        <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-bold text-green-800">
-            Family Expense
-          </h1>
+    <main>
+      <h1>Dashboard</h1>
 
-          <form action={logoutAction}>
-            <button
-              type="submit"
-              className="rounded-lg border border-gray-300 px-4 py-2 text-sm hover:bg-gray-100"
-            >
-              Đăng xuất
-            </button>
-          </form>
-        </div>
+      <p>Xin chào: {user.name}</p>
+      <p>Mã người dùng: {user.userCode}</p>
+      <p>Vai trò: {user.role}</p>
 
-        <div className="mt-8 rounded-xl bg-white p-6 shadow-sm">
-          <h2 className="text-xl font-semibold">
-            Xin chào, {user.name}!
-          </h2>
-
-          <p className="mt-2 text-gray-500">
-            Bạn đã đăng nhập thành công.
-          </p>
-
-          <p className="mt-4 text-sm">
-            User ID: {user.userCode}
-          </p>
-
-          <p className="text-sm">
-            Role: {user.role}
-          </p>
-        </div>
-      </div>
+      <form action={logoutAction}>
+        <button type="submit">Đăng xuất</button>
+      </form>
     </main>
+  )
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<p>Đang tải Dashboard...</p>}>
+      <DashboardContent />
+    </Suspense>
   )
 }

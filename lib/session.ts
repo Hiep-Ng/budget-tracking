@@ -5,6 +5,7 @@ import { cookies } from 'next/headers'
 import { createHash, randomBytes } from 'crypto'
 import { supabaseAdmin } from './supabase-admin'
 import type { AuthUser } from './auth'
+import { redirect } from 'next/navigation'
 
 const SESSION_COOKIE_NAME = 'family_expense_session'
 const SESSION_DURATION_DAYS = 7
@@ -110,3 +111,17 @@ export async function deleteSession(token?: string) {
 
   cookieStore.delete(SESSION_COOKIE_NAME)
 }
+
+export async function requireAdmin() {
+    const user = await getCurrentUser()
+  
+    if (!user) {
+      redirect('/login')
+    }
+  
+    if (user.role !== 'admin') {
+      redirect('/dashboard')
+    }
+  
+    return user
+  }

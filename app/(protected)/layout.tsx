@@ -1,12 +1,16 @@
 
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
+import { connection } from 'next/server'
 import { getCurrentUser } from '@/lib/session'
 
-export default async function ProtectedLayout({
+async function ProtectedContent({
   children,
 }: {
   children: React.ReactNode
 }) {
+  await connection()
+
   const user = await getCurrentUser()
 
   if (!user) {
@@ -14,4 +18,16 @@ export default async function ProtectedLayout({
   }
 
   return <>{children}</>
+}
+
+export default function ProtectedLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <Suspense fallback={<div>Đang kiểm tra đăng nhập...</div>}>
+      <ProtectedContent>{children}</ProtectedContent>
+    </Suspense>
+  )
 }
