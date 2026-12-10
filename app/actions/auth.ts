@@ -3,7 +3,7 @@
 
 import { redirect } from 'next/navigation'
 import { authenticateUser } from '@/lib/auth'
-import { createSession } from '@/lib/session'
+import { createSession, deleteSession } from '@/lib/session'
 
 export type LoginState = {
   error?: string
@@ -42,3 +42,9 @@ export async function loginAction(
 
   redirect('/dashboard')
 }
+
+// Logout current user
+export async function logoutAction() {
+    await deleteSession()
+    redirect('/login')
+  }
