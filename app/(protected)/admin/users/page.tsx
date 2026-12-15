@@ -1,6 +1,11 @@
 
 import { Suspense } from 'react'
-import { createMemberAction } from '@/app/actions/admin-users'
+import {
+  createMemberAction,
+  listMembers,
+  resetMemberPasswordAction,
+  updateMemberNameAction,
+} from '@/app/actions/admin-users'
 import { requireAdmin } from '@/lib/session'
 
 type AdminUsersSearchParams = Promise<{
@@ -10,6 +15,8 @@ type AdminUsersSearchParams = Promise<{
 
 const SUCCESS_MESSAGES: Record<string, string> = {
   created: 'Đã tạo tài khoản thành viên.',
+  renamed: 'Đã cập nhật tên thành viên.',
+  password_reset: 'Đã đặt lại mật khẩu thành viên.',
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -19,10 +26,27 @@ const ERROR_MESSAGES: Record<string, string> = {
   weak_password: 'Mật khẩu phải có ít nhất 8 ký tự.',
   duplicate: 'Mã đăng nhập đã tồn tại.',
   failed: 'Không thể tạo tài khoản. Vui lòng thử lại.',
+  name_missing: 'Vui lòng nhập tên thành viên.',
+  rename_failed: 'Không thể cập nhật tên. Vui lòng thử lại.',
+  member_not_found: 'Không tìm thấy thành viên cần cập nhật.',
+  reset_missing: 'Vui lòng nhập mật khẩu mới.',
+  reset_failed: 'Không thể đặt lại mật khẩu. Vui lòng thử lại.',
+  session_revoke_failed:
+    'Mật khẩu đã được cập nhật nhưng không thu hồi được phiên đăng nhập cũ. Vui lòng thử đặt lại mật khẩu lần nữa.',
 }
 
 function readParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value
+}
+
+function formatCreatedAt(value: string) {
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) {
+    return value
+  }
+
+  return date.toLocaleDateString('vi-VN')
 }
 
 async function AdminUsersContent({
@@ -34,6 +58,7 @@ async function AdminUsersContent({
   const params = await searchParams
   const successMessage = SUCCESS_MESSAGES[readParam(params.success) ?? '']
   const errorMessage = ERROR_MESSAGES[readParam(params.error) ?? '']
+  const membersResult = await listMembers()
 
   return (
     <main>
@@ -43,6 +68,83 @@ async function AdminUsersContent({
 
       {successMessage ? <p>{successMessage}</p> : null}
       {errorMessage ? <p>{errorMessage}</p> : null}
+
+      <section>
+        <h2>Danh sách thành viên</h2>
+
+        {!membersResult.ok ? (
+          <p>{membersResult.error}</p>
+        ) : membersResult.members.length === 0 ? (
+          <p>Chưa có thành viên nào</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>STT</th>
+                <th>Mã đăng nhập</th>
+                <th>Tên thành viên</th>
+                <th>Đặt lại mật khẩu</th>
+                <th>Trạng thái</th>
+                <th>Ngày tạo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {membersResult.members.map((member, index) => (
+                <tr key={member.id}>
+                  <td>{index + 1}</td>
+                  <td>{member.user_code}</td>
+                  <td>
+                    <form action={updateMemberNameAction}>
+                      <input
+                        type="hidden"
+                        name="memberId"
+                        value={member.id}
+                      />
+                      <label htmlFor={`newName-${member.id}`}>
+                        Tên thành viên
+                      </label>
+                      <input
+                        id={`newName-${member.id}`}
+                        name="newName"
+                        type="text"
+                        required
+                        defaultValue={member.name}
+                        autoComplete="off"
+                      />
+                      <button type="submit">Lưu tên</button>
+                    </form>
+                  </td>
+                  <td>
+                    <form action={resetMemberPasswordAction}>
+                      <input
+                        type="hidden"
+                        name="memberId"
+                        value={member.id}
+                      />
+                      <label htmlFor={`newPassword-${member.id}`}>
+                        Mật khẩu mới
+                      </label>
+                      <input
+                        id={`newPassword-${member.id}`}
+                        name="newPassword"
+                        type="password"
+                        required
+                        minLength={8}
+                        autoComplete="new-password"
+                      />
+                      <button type="submit">Đặt lại mật khẩu</button>
+                    </form>
+                  </td>
+                  <td>
+                    {member.is_active ? 'Đang hoạt động' : 'Đã khóa'}
+                  </td>
+                  <td>{formatCreatedAt(member.created_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
 
       <form action={createMemberAction}>
         <p>Tài khoản mới có vai trò thành viên.</p>

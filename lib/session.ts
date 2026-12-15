@@ -112,6 +112,18 @@ export async function deleteSession(token?: string) {
   cookieStore.delete(SESSION_COOKIE_NAME)
 }
 
+// Delete all sessions for a specific user (e.g. after password reset)
+export async function deleteAllSessionsForUser(userId: string) {
+  const { error } = await supabaseAdmin
+    .from('user_sessions')
+    .delete()
+    .eq('user_id', userId)
+
+  if (error) {
+    throw new Error(`Could not delete sessions for user: ${error.code ?? 'unknown'}`)
+  }
+}
+
 export async function requireAdmin() {
     const user = await getCurrentUser()
   

@@ -4,8 +4,58 @@
 import argon2 from 'argon2'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
-import { requireAdmin } from '@/lib/session'
+import { deleteAllSessionsForUser, requireAdmin } from '@/lib/session'
 import { supabaseAdmin } from '@/lib/supabase-admin'
+
+export type MemberListItem = {
+  id: string
+  user_code: string
+  name: string
+  is_active: boolean
+  created_at: string
+}
+
+export type ListMembersResult =
+  | { ok: true; members: MemberListItem[] }
+  | { ok: false; error: string }
+
+export async function listMembers(): Promise<ListMembersResult> {
+  await requireAdmin()
+
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('app_users')
+      .select('id, user_code, name, is_active, created_at')
+      .eq('role', 'member')
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      console.error(
+        'List members failed:',
+        error.code ?? 'unknown',
+        error.message ?? ''
+      )
+      return {
+        ok: false,
+        error: 'Không thể tải danh sách thành viên. Vui lòng thử lại.',
+      }
+    }
+
+    return {
+      ok: true,
+      members: (data ?? []) as MemberListItem[],
+    }
+  } catch (error) {
+    console.error(
+      'List members request failed:',
+      error instanceof Error ? error.name : 'unknown'
+    )
+    return {
+      ok: false,
+      error: 'Không thể tải danh sách thành viên. Vui lòng thử lại.',
+    }
+  }
+}
 
 export async function createMemberAction(formData: FormData) {
   // Kiểm tra người thực hiện có phải Admin không
@@ -85,4 +135,140 @@ export async function createMemberAction(formData: FormData) {
   revalidatePath('/admin/users')
 
   redirect('/admin/users?success=created')
+}
+
+export async function updateMemberNameAction(formData: FormData) {
+  await requireAdmin()
+
+  const memberId = String(formData.get('memberId') || '').trim()
+  const newName = String(formData.get('newName') || '').trim()
+
+  if (!memberId || !newName) {
+    redirect('/admin/users?error=name_missing')
+  }
+
+  let updateError: { code?: string; message?: string } | null = null
+  let updatedRows: { id: string }[] | null = null
+
+  try {
+    const result = await supabaseAdmin
+      .from('app_users')
+      .update({
+        name: newName,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', memberId)
+      .eq('role', 'member')
+      .select('id')
+
+    updateError = result.error
+    updatedRows = result.data
+  } catch (error) {
+    console.error(
+      'Update member name request failed:',
+      error instanceof Error ? error.name : 'unknown'
+    )
+    redirect('/admin/users?error=rename_failed')
+  }
+
+  if (updateError) {
+    console.error(
+      'Update member name failed:',
+      updateError.code ?? 'unknown',
+      updateError.message ?? ''
+    )
+    redirect('/admin/users?error=rename_failed')
+  }
+
+  if (!updatedRows || updatedRows.length === 0) {
+    redirect('/admin/users?error=member_not_found')
+  }
+
+  revalidatePath('/admin/users')
+
+  redirect('/admin/users?success=renamed')
+}
+
+export async function resetMemberPasswordAction(formData: FormData) {
+  await requireAdmin()
+
+  const memberId = String(formData.get('memberId') || '').trim()
+  const newPassword = String(formData.get('newPassword') || '')
+
+  if (!memberId || !newPassword) {
+    redirect('/admin/users?error=reset_missing')
+  }
+
+  if (newPassword.length < 8) {
+    redirect('/admin/users?error=weak_password')
+  }
+
+  // Hash mật khẩu bằng Argon2id. Không ghi mật khẩu hoặc hash ra log.
+  let passwordHash: string
+
+  try {
+    passwordHash = await argon2.hash(newPassword, {
+      type: argon2.argon2id,
+    })
+  } catch (error) {
+    console.error(
+      'Reset member password hash failed:',
+      error instanceof Error ? error.name : 'unknown'
+    )
+    redirect('/admin/users?error=reset_failed')
+  }
+
+  let updateError: { code?: string; message?: string } | null = null
+  let updatedRows: { id: string }[] | null = null
+
+  try {
+    const result = await supabaseAdmin
+      .from('app_users')
+      .update({
+        password_hash: passwordHash,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', memberId)
+      .eq('role', 'member')
+      .select('id')
+
+    updateError = result.error
+    updatedRows = result.data
+  } catch (error) {
+    console.error(
+      'Reset member password request failed:',
+      error instanceof Error ? error.name : 'unknown'
+    )
+    redirect('/admin/users?error=reset_failed')
+  }
+
+  if (updateError) {
+    console.error(
+      'Reset member password failed:',
+      updateError.code ?? 'unknown',
+      updateError.message ?? ''
+    )
+    redirect('/admin/users?error=reset_failed')
+  }
+
+  if (!updatedRows || updatedRows.length === 0) {
+    redirect('/admin/users?error=member_not_found')
+  }
+
+  // Thu hồi toàn bộ session của Member vừa đổi mật khẩu.
+  // Không xóa session Admin vì chỉ lọc theo memberId.
+  try {
+    await deleteAllSessionsForUser(memberId)
+  } catch (error) {
+    console.error(
+      'Reset member password session revoke failed:',
+      error instanceof Error ? error.name : 'unknown'
+    )
+    revalidatePath('/admin/users')
+    redirect('/admin/users?error=session_revoke_failed')
+  }
+
+  revalidatePath('/admin/users')
+
+  redirect('/admin/users?success=password_reset')
 }
