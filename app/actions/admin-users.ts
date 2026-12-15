@@ -272,3 +272,110 @@ export async function resetMemberPasswordAction(formData: FormData) {
 
   redirect('/admin/users?success=password_reset')
 }
+
+export async function toggleMemberStatusAction(formData: FormData) {
+  await requireAdmin()
+
+  const memberId = String(formData.get('memberId') || '').trim()
+
+  if (!memberId) {
+    redirect('/admin/users?error=status_missing')
+  }
+
+  let currentMember: { id: string; is_active: boolean } | null = null
+  let lookupError: { code?: string; message?: string } | null = null
+
+  try {
+    const result = await supabaseAdmin
+      .from('app_users')
+      .select('id, is_active')
+      .eq('id', memberId)
+      .eq('role', 'member')
+      .maybeSingle()
+
+    lookupError = result.error
+    currentMember = result.data
+  } catch (error) {
+    console.error(
+      'Toggle member status lookup request failed:',
+      error instanceof Error ? error.name : 'unknown'
+    )
+    redirect('/admin/users?error=status_failed')
+  }
+
+  if (lookupError) {
+    console.error(
+      'Toggle member status lookup failed:',
+      lookupError.code ?? 'unknown',
+      lookupError.message ?? ''
+    )
+    redirect('/admin/users?error=status_failed')
+  }
+
+  if (!currentMember) {
+    redirect('/admin/users?error=member_not_found')
+  }
+
+  const nextIsActive = !currentMember.is_active
+  const locking = currentMember.is_active
+
+  let updateError: { code?: string; message?: string } | null = null
+  let updatedRows: { id: string }[] | null = null
+
+  try {
+    const result = await supabaseAdmin
+      .from('app_users')
+      .update({
+        is_active: nextIsActive,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', memberId)
+      .eq('role', 'member')
+      .select('id')
+
+    updateError = result.error
+    updatedRows = result.data
+  } catch (error) {
+    console.error(
+      'Toggle member status request failed:',
+      error instanceof Error ? error.name : 'unknown'
+    )
+    redirect('/admin/users?error=status_failed')
+  }
+
+  if (updateError) {
+    console.error(
+      'Toggle member status failed:',
+      updateError.code ?? 'unknown',
+      updateError.message ?? ''
+    )
+    redirect('/admin/users?error=status_failed')
+  }
+
+  if (!updatedRows || updatedRows.length === 0) {
+    redirect('/admin/users?error=member_not_found')
+  }
+
+  // Khi khóa tài khoản, thu hồi toàn bộ session của Member đó.
+  // Không tạo session mới khi mở khóa.
+  if (locking) {
+    try {
+      await deleteAllSessionsForUser(memberId)
+    } catch (error) {
+      console.error(
+        'Toggle member status session revoke failed:',
+        error instanceof Error ? error.name : 'unknown'
+      )
+      revalidatePath('/admin/users')
+      redirect('/admin/users?error=status_session_revoke_failed')
+    }
+  }
+
+  revalidatePath('/admin/users')
+
+  redirect(
+    locking
+      ? '/admin/users?success=locked'
+      : '/admin/users?success=unlocked'
+  )
+}

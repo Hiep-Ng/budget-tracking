@@ -4,6 +4,7 @@ import {
   createMemberAction,
   listMembers,
   resetMemberPasswordAction,
+  toggleMemberStatusAction,
   updateMemberNameAction,
 } from '@/app/actions/admin-users'
 import { requireAdmin } from '@/lib/session'
@@ -17,6 +18,8 @@ const SUCCESS_MESSAGES: Record<string, string> = {
   created: 'Đã tạo tài khoản thành viên.',
   renamed: 'Đã cập nhật tên thành viên.',
   password_reset: 'Đã đặt lại mật khẩu thành viên.',
+  locked: 'Đã khóa tài khoản thành viên.',
+  unlocked: 'Đã mở khóa tài khoản thành viên.',
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -33,6 +36,10 @@ const ERROR_MESSAGES: Record<string, string> = {
   reset_failed: 'Không thể đặt lại mật khẩu. Vui lòng thử lại.',
   session_revoke_failed:
     'Mật khẩu đã được cập nhật nhưng không thu hồi được phiên đăng nhập cũ. Vui lòng thử đặt lại mật khẩu lần nữa.',
+  status_missing: 'Không xác định được thành viên cần thay đổi trạng thái.',
+  status_failed: 'Không thể thay đổi trạng thái tài khoản. Vui lòng thử lại.',
+  status_session_revoke_failed:
+    'Tài khoản đã được khóa nhưng không thu hồi được phiên đăng nhập. Vui lòng thử khóa lại lần nữa.',
 }
 
 function readParam(value: string | string[] | undefined) {
@@ -136,7 +143,19 @@ async function AdminUsersContent({
                     </form>
                   </td>
                   <td>
-                    {member.is_active ? 'Đang hoạt động' : 'Đã khóa'}
+                    <p>
+                      {member.is_active ? 'Đang hoạt động' : 'Đã khóa'}
+                    </p>
+                    <form action={toggleMemberStatusAction}>
+                      <input
+                        type="hidden"
+                        name="memberId"
+                        value={member.id}
+                      />
+                      <button type="submit">
+                        {member.is_active ? 'Khóa tài khoản' : 'Mở khóa'}
+                      </button>
+                    </form>
                   </td>
                   <td>{formatCreatedAt(member.created_at)}</td>
                 </tr>
