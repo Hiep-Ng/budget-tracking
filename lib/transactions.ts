@@ -152,3 +152,115 @@ export function formatTransactionDateLabel(value: string): string {
   const [year, month, day] = value.split('-')
   return `${day}/${month}/${year}`
 }
+
+const MONTH_START_RE = /^\d{4}-\d{2}-01$/
+
+/** Validates a YYYY-MM-01 month start value. */
+export function parseMonthStart(raw: string | null | undefined): string | null {
+  const value = String(raw ?? '').trim()
+
+  if (!MONTH_START_RE.test(value)) {
+    return null
+  }
+
+  const [yearText, monthText] = value.split('-')
+  const year = Number(yearText)
+  const month = Number(monthText)
+
+  if (!Number.isInteger(year) || !Number.isInteger(month)) {
+    return null
+  }
+
+  if (month < 1 || month > 12) {
+    return null
+  }
+
+  return value
+}
+
+/**
+ * Inclusive start and exclusive end for a YYYY-MM-01 month value,
+ * both as YYYY-MM-DD.
+ */
+export function getMonthDateRange(monthStart: string): {
+  start: string
+  endExclusive: string
+} {
+  const parsed = parseMonthStart(monthStart)
+
+  if (!parsed) {
+    throw new Error('Invalid month start')
+  }
+
+  const [yearText, monthText] = parsed.split('-')
+  const yearNum = Number(yearText)
+  const monthNum = Number(monthText)
+
+  const nextMonth = monthNum === 12 ? 1 : monthNum + 1
+  const nextYear = monthNum === 12 ? yearNum + 1 : yearNum
+
+  return {
+    start: parsed,
+    endExclusive: `${String(nextYear).padStart(4, '0')}-${String(nextMonth).padStart(2, '0')}-01`,
+  }
+}
+
+/** Shift a YYYY-MM-01 value by `delta` calendar months. */
+export function shiftMonthStart(monthStart: string, delta: number): string {
+  const parsed = parseMonthStart(monthStart)
+
+  if (!parsed) {
+    throw new Error('Invalid month start')
+  }
+
+  const [yearText, monthText] = parsed.split('-')
+  const year = Number(yearText)
+  const month = Number(monthText)
+  const shifted = new Date(Date.UTC(year, month - 1 + delta, 1))
+
+  return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, '0')}-01`
+}
+
+/**
+ * Three month tabs for the statement page, oldest → newest
+ * (two months ago, previous, current) in Asia/Ho_Chi_Minh.
+ */
+export function getStatementMonthStarts(date = new Date()): [
+  string,
+  string,
+  string,
+] {
+  const current = getCurrentMonthDateRange(date).start
+  return [shiftMonthStart(current, -2), shiftMonthStart(current, -1), current]
+}
+
+export function monthStartFromTransactionDate(transactionDate: string): string {
+  const parsed = parseTransactionDate(transactionDate)
+
+  if (!parsed) {
+    throw new Error('Invalid transaction date')
+  }
+
+  return `${parsed.slice(0, 7)}-01`
+}
+
+export function parseCategoryFilter(
+  raw: string | null | undefined
+): TransactionCategory | 'all' {
+  const value = String(raw ?? '').trim()
+
+  if (!value || value === 'all') {
+    return 'all'
+  }
+
+  if ((TRANSACTION_CATEGORIES as readonly string[]).includes(value)) {
+    return value as TransactionCategory
+  }
+
+  return 'all'
+}
+
+/** Format amount as Vietnamese currency, e.g. "3.850.000 ₫". */
+export function formatVndAmount(amount: number): string {
+  return `${new Intl.NumberFormat('vi-VN').format(amount)} ₫`
+}

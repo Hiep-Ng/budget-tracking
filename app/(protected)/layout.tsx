@@ -1,8 +1,8 @@
-
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { getCurrentUser } from '@/lib/session'
+import { AppNav } from './app-nav'
 
 async function ProtectedContent({
   children,
@@ -17,7 +17,12 @@ async function ProtectedContent({
     redirect('/login')
   }
 
-  return <>{children}</>
+  return (
+    <>
+      <AppNav user={user} />
+      {children}
+    </>
+  )
 }
 
 export default function ProtectedLayout({

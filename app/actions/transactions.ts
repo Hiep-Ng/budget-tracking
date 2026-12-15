@@ -7,6 +7,10 @@ import { supabaseAdmin } from '@/lib/supabase-admin'
 import { parsePositiveIntegerAmount } from '@/lib/budget'
 import {
   getCurrentMonthDateRange,
+  getMonthDateRange,
+  monthStartFromTransactionDate,
+  parseCategoryFilter,
+  parseMonthStart,
   parseOptionalNote,
   parseTransactionCategory,
   parseTransactionDate,
@@ -37,21 +41,59 @@ export type GetTransactionsResult =
       transactions: ExpenseTransaction[]
     }
 
-function dashboardRedirect(
-  kind: 'success' | 'error',
+function buildExpensesPath(options: {
+  kind: 'success' | 'error'
   code: string
-): never {
-  redirect(`/dashboard?${kind}=${code}`)
+  month?: string | null
+  category?: string | null
+}): string {
+  const params = new URLSearchParams()
+  params.set(options.kind, options.code)
+
+  const month = parseMonthStart(options.month)
+  if (month) {
+    params.set('month', month)
+  }
+
+  const category = parseCategoryFilter(options.category)
+  if (category !== 'all') {
+    params.set('category', category)
+  }
+
+  return `/expenses?${params.toString()}`
 }
 
-export async function getTransactions(): Promise<GetTransactionsResult> {
+function expensesRedirect(options: {
+  kind: 'success' | 'error'
+  code: string
+  month?: string | null
+  category?: string | null
+}): never {
+  redirect(buildExpensesPath(options))
+}
+
+function readReturnContext(formData: FormData): {
+  month: string | null
+  category: string | null
+} {
+  return {
+    month: parseMonthStart(String(formData.get('returnMonth') ?? '')),
+    category: parseCategoryFilter(String(formData.get('returnCategory') ?? '')),
+  }
+}
+
+export async function getTransactions(
+  monthStartInput?: string | null
+): Promise<GetTransactionsResult> {
   const user = await getCurrentUser()
 
   if (!user) {
     redirect('/login')
   }
 
-  const { start: monthStart, endExclusive } = getCurrentMonthDateRange()
+  const monthStart =
+    parseMonthStart(monthStartInput) ?? getCurrentMonthDateRange().start
+  const { start, endExclusive } = getMonthDateRange(monthStart)
 
   try {
     const { data, error } = await supabaseAdmin
@@ -60,7 +102,7 @@ export async function getTransactions(): Promise<GetTransactionsResult> {
         'id, amount, category, note, transaction_date, created_at, updated_at'
       )
       .eq('user_id', user.id)
-      .gte('transaction_date', monthStart)
+      .gte('transaction_date', start)
       .lt('transaction_date', endExclusive)
       .order('transaction_date', { ascending: false })
       .order('created_at', { ascending: false })
@@ -119,17 +161,33 @@ export async function createTransactionAction(formData: FormData) {
     formData.get('transaction_date')
   )
   const note = parseOptionalNote(formData.get('note'))
+  const returnContext = readReturnContext(formData)
 
   if (amount === null) {
-    dashboardRedirect('error', 'tx_invalid_amount')
+    expensesRedirect({
+      kind: 'error',
+      code: 'tx_invalid_amount',
+      month: returnContext.month,
+      category: returnContext.category,
+    })
   }
 
   if (category === null) {
-    dashboardRedirect('error', 'tx_invalid_category')
+    expensesRedirect({
+      kind: 'error',
+      code: 'tx_invalid_category',
+      month: returnContext.month,
+      category: returnContext.category,
+    })
   }
 
   if (transactionDate === null) {
-    dashboardRedirect('error', 'tx_invalid_date')
+    expensesRedirect({
+      kind: 'error',
+      code: 'tx_invalid_date',
+      month: returnContext.month,
+      category: returnContext.category,
+    })
   }
 
   const now = new Date().toISOString()
@@ -152,7 +210,12 @@ export async function createTransactionAction(formData: FormData) {
       'Create transaction request failed:',
       error instanceof Error ? error.name : 'unknown'
     )
-    dashboardRedirect('error', 'tx_create_failed')
+    expensesRedirect({
+      kind: 'error',
+      code: 'tx_create_failed',
+      month: returnContext.month,
+      category: returnContext.category,
+    })
   }
 
   if (insertError) {
@@ -161,11 +224,24 @@ export async function createTransactionAction(formData: FormData) {
       insertError.code ?? 'unknown',
       insertError.message ?? ''
     )
-    dashboardRedirect('error', 'tx_create_failed')
+    expensesRedirect({
+      kind: 'error',
+      code: 'tx_create_failed',
+      month: returnContext.month,
+      category: returnContext.category,
+    })
   }
 
+  const targetMonth = monthStartFromTransactionDate(transactionDate)
+
   revalidatePath('/dashboard')
-  dashboardRedirect('success', 'tx_created')
+  revalidatePath('/expenses')
+  expensesRedirect({
+    kind: 'success',
+    code: 'tx_created',
+    month: targetMonth,
+    category: returnContext.category,
+  })
 }
 
 export async function updateTransactionAction(formData: FormData) {
@@ -182,21 +258,42 @@ export async function updateTransactionAction(formData: FormData) {
     formData.get('transaction_date')
   )
   const note = parseOptionalNote(formData.get('note'))
+  const returnContext = readReturnContext(formData)
 
   if (transactionId === null) {
-    dashboardRedirect('error', 'tx_not_found')
+    expensesRedirect({
+      kind: 'error',
+      code: 'tx_not_found',
+      month: returnContext.month,
+      category: returnContext.category,
+    })
   }
 
   if (amount === null) {
-    dashboardRedirect('error', 'tx_invalid_amount')
+    expensesRedirect({
+      kind: 'error',
+      code: 'tx_invalid_amount',
+      month: returnContext.month,
+      category: returnContext.category,
+    })
   }
 
   if (category === null) {
-    dashboardRedirect('error', 'tx_invalid_category')
+    expensesRedirect({
+      kind: 'error',
+      code: 'tx_invalid_category',
+      month: returnContext.month,
+      category: returnContext.category,
+    })
   }
 
   if (transactionDate === null) {
-    dashboardRedirect('error', 'tx_invalid_date')
+    expensesRedirect({
+      kind: 'error',
+      code: 'tx_invalid_date',
+      month: returnContext.month,
+      category: returnContext.category,
+    })
   }
 
   let updateError: { code?: string; message?: string } | null = null
@@ -223,7 +320,12 @@ export async function updateTransactionAction(formData: FormData) {
       'Update transaction request failed:',
       error instanceof Error ? error.name : 'unknown'
     )
-    dashboardRedirect('error', 'tx_update_failed')
+    expensesRedirect({
+      kind: 'error',
+      code: 'tx_update_failed',
+      month: returnContext.month,
+      category: returnContext.category,
+    })
   }
 
   if (updateError) {
@@ -232,15 +334,31 @@ export async function updateTransactionAction(formData: FormData) {
       updateError.code ?? 'unknown',
       updateError.message ?? ''
     )
-    dashboardRedirect('error', 'tx_update_failed')
+    expensesRedirect({
+      kind: 'error',
+      code: 'tx_update_failed',
+      month: returnContext.month,
+      category: returnContext.category,
+    })
   }
 
   if (!updatedRows || updatedRows.length === 0) {
-    dashboardRedirect('error', 'tx_not_found')
+    expensesRedirect({
+      kind: 'error',
+      code: 'tx_not_found',
+      month: returnContext.month,
+      category: returnContext.category,
+    })
   }
 
   revalidatePath('/dashboard')
-  dashboardRedirect('success', 'tx_updated')
+  revalidatePath('/expenses')
+  expensesRedirect({
+    kind: 'success',
+    code: 'tx_updated',
+    month: monthStartFromTransactionDate(transactionDate),
+    category: returnContext.category,
+  })
 }
 
 export async function deleteTransactionAction(formData: FormData) {
@@ -251,9 +369,15 @@ export async function deleteTransactionAction(formData: FormData) {
   }
 
   const transactionId = parseTransactionId(formData.get('transactionId'))
+  const returnContext = readReturnContext(formData)
 
   if (transactionId === null) {
-    dashboardRedirect('error', 'tx_not_found')
+    expensesRedirect({
+      kind: 'error',
+      code: 'tx_not_found',
+      month: returnContext.month,
+      category: returnContext.category,
+    })
   }
 
   let deleteError: { code?: string; message?: string } | null = null
@@ -274,7 +398,12 @@ export async function deleteTransactionAction(formData: FormData) {
       'Delete transaction request failed:',
       error instanceof Error ? error.name : 'unknown'
     )
-    dashboardRedirect('error', 'tx_delete_failed')
+    expensesRedirect({
+      kind: 'error',
+      code: 'tx_delete_failed',
+      month: returnContext.month,
+      category: returnContext.category,
+    })
   }
 
   if (deleteError) {
@@ -283,13 +412,29 @@ export async function deleteTransactionAction(formData: FormData) {
       deleteError.code ?? 'unknown',
       deleteError.message ?? ''
     )
-    dashboardRedirect('error', 'tx_delete_failed')
+    expensesRedirect({
+      kind: 'error',
+      code: 'tx_delete_failed',
+      month: returnContext.month,
+      category: returnContext.category,
+    })
   }
 
   if (!deletedRows || deletedRows.length === 0) {
-    dashboardRedirect('error', 'tx_not_found')
+    expensesRedirect({
+      kind: 'error',
+      code: 'tx_not_found',
+      month: returnContext.month,
+      category: returnContext.category,
+    })
   }
 
   revalidatePath('/dashboard')
-  dashboardRedirect('success', 'tx_deleted')
+  revalidatePath('/expenses')
+  expensesRedirect({
+    kind: 'success',
+    code: 'tx_deleted',
+    month: returnContext.month,
+    category: returnContext.category,
+  })
 }
