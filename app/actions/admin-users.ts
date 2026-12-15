@@ -31,28 +31,54 @@ export async function createMemberAction(formData: FormData) {
     redirect('/admin/users?error=weak_password')
   }
 
-  // Mã hóa mật khẩu bằng Argon2id
-  const passwordHash = await argon2.hash(password, {
-    type: argon2.argon2id,
-  })
+  // Mã hóa mật khẩu bằng Argon2id. Không ghi mật khẩu hoặc hash ra log.
+  let passwordHash: string
+
+  try {
+    passwordHash = await argon2.hash(password, {
+      type: argon2.argon2id,
+    })
+  } catch (error) {
+    console.error(
+      'Create member hash failed:',
+      error instanceof Error ? error.name : 'unknown'
+    )
+    redirect('/admin/users?error=failed')
+  }
 
   // Tạo tài khoản Member
-  const { error } = await supabaseAdmin
-    .from('app_users')
-    .insert({
-      user_code: userCode,
-      name,
-      password_hash: passwordHash,
-      role: 'member',
-      is_active: true,
-    })
+  let insertError: { code?: string; message?: string } | null = null
 
-  if (error) {
-    if (error.code === '23505') {
+  try {
+    const result = await supabaseAdmin
+      .from('app_users')
+      .insert({
+        user_code: userCode,
+        name,
+        password_hash: passwordHash,
+        role: 'member',
+        is_active: true,
+      })
+
+    insertError = result.error
+  } catch (error) {
+    console.error(
+      'Create member request failed:',
+      error instanceof Error ? error.name : 'unknown'
+    )
+    redirect('/admin/users?error=failed')
+  }
+
+  if (insertError) {
+    if (insertError.code === '23505') {
       redirect('/admin/users?error=duplicate')
     }
 
-    console.error('Create member error:', error)
+    console.error(
+      'Create member failed:',
+      insertError.code ?? 'unknown',
+      insertError.message ?? ''
+    )
     redirect('/admin/users?error=failed')
   }
 
