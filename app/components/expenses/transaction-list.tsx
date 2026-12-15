@@ -1,10 +1,10 @@
 'use client'
 
 import type { ExpenseTransaction } from '@/app/actions/transactions'
+import { formatVndAmount } from '@/lib/finance'
 import {
   formatTransactionCategoryLabel,
   formatTransactionDateLabel,
-  formatVndAmount,
 } from '@/lib/transactions'
 import type { DayGroup } from './types'
 import { formatCreatedAtLabel } from './utils'

@@ -84,86 +84,16 @@ export function getDayOfMonthInVietnam(date = new Date()): number {
   return day
 }
 
-export function sumTransactionAmounts(
-  amounts: ReadonlyArray<number>
+/** Remaining calendar days in the month, including today (Asia/Ho_Chi_Minh). */
+export function getRemainingDaysInMonth(
+  monthStart: string,
+  today: Date = new Date()
 ): number {
-  let total = 0
-
-  for (const amount of amounts) {
-    if (!Number.isFinite(amount)) {
-      continue
-    }
-
-    total += amount
-  }
-
-  return total
-}
-
-export type SpendingOverview = {
-  budgetAmount: number | null
-  spentAmount: number
-  remainingAmount: number | null
-  referenceDailyAmount: number | null
-  safeDailyAmount: number | null
-  progressPercent: number
-  isOverBudget: boolean
-  daysInMonth: number
-  daysRemaining: number
-}
-
-/**
- * Dashboard spending totals for the current month.
- * - referenceDaily = budget / daysInMonth
- * - safeDaily = remaining / daysRemaining (including today); 0 if overspent
- */
-export function computeSpendingOverview(options: {
-  budgetAmount: number | null
-  spentAmount: number
-  monthStart: string
-  today?: Date
-}): SpendingOverview {
-  const daysInMonth = getDaysInMonth(options.monthStart)
+  const daysInMonth = getDaysInMonth(monthStart)
   const dayOfMonth = Math.min(
-    Math.max(getDayOfMonthInVietnam(options.today), 1),
+    Math.max(getDayOfMonthInVietnam(today), 1),
     daysInMonth
   )
-  const daysRemaining = daysInMonth - dayOfMonth + 1
-  const spentAmount = Math.max(0, options.spentAmount)
-  const budgetAmount = options.budgetAmount
 
-  const remainingAmount =
-    budgetAmount === null ? null : budgetAmount - spentAmount
-
-  const referenceDailyAmount =
-    budgetAmount === null || daysInMonth <= 0
-      ? null
-      : Math.floor(budgetAmount / daysInMonth)
-
-  const safeDailyAmount =
-    remainingAmount === null
-      ? null
-      : remainingAmount <= 0
-        ? 0
-        : Math.floor(remainingAmount / daysRemaining)
-
-  const isOverBudget =
-    budgetAmount !== null && spentAmount > budgetAmount
-
-  const progressPercent =
-    budgetAmount === null || budgetAmount <= 0
-      ? 0
-      : Math.min(100, Math.round((spentAmount / budgetAmount) * 100))
-
-  return {
-    budgetAmount,
-    spentAmount,
-    remainingAmount,
-    referenceDailyAmount,
-    safeDailyAmount,
-    progressPercent,
-    isOverBudget,
-    daysInMonth,
-    daysRemaining,
-  }
+  return daysInMonth - dayOfMonth + 1
 }

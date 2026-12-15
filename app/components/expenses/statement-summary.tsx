@@ -1,4 +1,4 @@
-import { formatVndAmount } from '@/lib/transactions'
+import { formatVndAmount } from '@/lib/finance'
 
 type StatementSummaryProps = {
   totalAmount: number

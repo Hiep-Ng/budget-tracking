@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { ExpenseTransaction } from '@/app/actions/transactions'
+import { sumTransactions } from '@/lib/finance'
 import { AddExpenseModal } from './add-expense-modal'
 import { CategoryFilterTabs } from './category-filter-tabs'
 import { ExpenseDetailModal } from './expense-detail-modal'
@@ -59,8 +60,7 @@ export function ExpensesView({
   }, [transactions, category])
 
   const totalAmount = useMemo(
-    () =>
-      filteredTransactions.reduce((sum, item) => sum + Number(item.amount), 0),
+    () => sumTransactions(filteredTransactions),
     [filteredTransactions]
   )
 

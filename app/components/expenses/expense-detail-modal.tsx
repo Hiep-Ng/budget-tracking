@@ -2,10 +2,10 @@
 
 import type { ExpenseTransaction } from '@/app/actions/transactions'
 import { deleteTransactionAction } from '@/app/actions/transactions'
+import { formatVndAmount } from '@/lib/finance'
 import {
   formatTransactionCategoryLabel,
   formatTransactionDateLabel,
-  formatVndAmount,
 } from '@/lib/transactions'
 import type { CategoryFilter } from './types'
 import { formatCreatedAtLabel } from './utils'

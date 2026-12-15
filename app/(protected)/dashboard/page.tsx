@@ -5,10 +5,14 @@ import { getCurrentUser } from '@/lib/session'
 import { getCurrentMonthBudget } from '@/app/actions/budget'
 import { getTransactions } from '@/app/actions/transactions'
 import {
-  computeSpendingOverview,
   formatBudgetMonthLabel,
-  sumTransactionAmounts,
+  getDaysInMonth,
+  getRemainingDaysInMonth,
 } from '@/lib/budget'
+import {
+  computeSpendingOverview,
+  sumTransactions,
+} from '@/lib/finance'
 import {
   BudgetOverview,
   SpendingSummary,
@@ -53,18 +57,20 @@ async function DashboardContent({
   ])
 
   const monthLabel = formatBudgetMonthLabel(budgetResult.monthStart)
-  const budgetAmount =
+  const monthlyBudget =
     budgetResult.ok && budgetResult.budget
       ? budgetResult.budget.amount
       : null
-  const spentAmount = sumTransactionAmounts(
-    transactionsResult.transactions.map((transaction) => transaction.amount)
-  )
+  const totalSpent = sumTransactions(transactionsResult.transactions)
   const overview = computeSpendingOverview({
-    budgetAmount,
-    spentAmount,
-    monthStart: budgetResult.monthStart,
+    monthlyBudget,
+    totalSpent,
+    daysInMonth: getDaysInMonth(budgetResult.monthStart),
+    remainingDays: getRemainingDaysInMonth(budgetResult.monthStart),
   })
+  const isOverBudget =
+    overview.monthlyBudget !== null &&
+    overview.totalSpent > overview.monthlyBudget
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
@@ -88,10 +94,10 @@ async function DashboardContent({
 
       <BudgetOverview
         monthLabel={monthLabel}
-        budgetAmount={overview.budgetAmount}
-        spentAmount={overview.spentAmount}
-        progressPercent={overview.progressPercent}
-        isOverBudget={overview.isOverBudget}
+        budgetAmount={overview.monthlyBudget}
+        spentAmount={overview.totalSpent}
+        progressPercent={overview.spendingPercentage}
+        isOverBudget={isOverBudget}
         loadError={budgetResult.ok ? null : budgetResult.error}
       />
 
@@ -102,10 +108,10 @@ async function DashboardContent({
       ) : null}
 
       <SpendingSummary
-        spentAmount={overview.spentAmount}
-        remainingAmount={overview.remainingAmount}
-        referenceDailyAmount={overview.referenceDailyAmount}
-        safeDailyAmount={overview.safeDailyAmount}
+        spentAmount={overview.totalSpent}
+        remainingAmount={overview.remainingBudget}
+        referenceDailyAmount={overview.dailyReferenceBudget}
+        safeDailyAmount={overview.safeDailyBudget}
       />
 
       <section className="rounded-lg border border-neutral-200 bg-white p-4">

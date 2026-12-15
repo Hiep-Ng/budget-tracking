@@ -1,5 +1,5 @@
 import { saveBudgetAction } from '@/app/actions/budget'
-import { formatVndAmount } from '@/lib/transactions'
+import { formatVndAmount } from '@/lib/finance'
 
 type BudgetOverviewProps = {
   monthLabel: string
@@ -19,7 +19,9 @@ export function BudgetOverview({
   loadError = null,
 }: BudgetOverviewProps) {
   const hasBudget = budgetAmount !== null
-  const barPercent = hasBudget ? progressPercent : 0
+  // Cap bar width only; progressPercent itself may exceed 100 when overspent.
+  const barPercent = hasBudget ? Math.min(100, progressPercent) : 0
+  const displayPercent = hasBudget ? progressPercent : 0
 
   return (
     <section className="rounded-lg border border-neutral-200 bg-white p-4">
@@ -78,8 +80,8 @@ export function BudgetOverview({
           {!hasBudget
             ? 'Thiết lập ngân sách để theo dõi tiến độ chi tiêu.'
             : isOverBudget
-              ? `Đã vượt ngân sách (${barPercent}%).`
-              : `Đã dùng ${barPercent}% ngân sách tháng.`}
+              ? `Đã vượt ngân sách (${displayPercent}%).`
+              : `Đã dùng ${displayPercent}% ngân sách tháng.`}
         </p>
       </div>
 

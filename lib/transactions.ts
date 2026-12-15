@@ -259,8 +259,3 @@ export function parseCategoryFilter(
 
   return 'all'
 }
-
-/** Format amount as Vietnamese currency, e.g. "3.850.000 ₫". */
-export function formatVndAmount(amount: number): string {
-  return `${new Intl.NumberFormat('vi-VN').format(amount)} ₫`
-}
