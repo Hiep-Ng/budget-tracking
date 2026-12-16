@@ -26,7 +26,10 @@ const ERROR_MESSAGES: Record<string, string> = {
   missing: 'Vui lòng nhập đầy đủ mã đăng nhập, tên và mật khẩu.',
   invalid_code:
     'Mã đăng nhập chỉ được gồm chữ cái, số, dấu gạch dưới hoặc dấu gạch ngang.',
+  code_too_long: 'Mã đăng nhập không được vượt quá 32 ký tự.',
+  name_too_long: 'Tên thành viên không được vượt quá 100 ký tự.',
   weak_password: 'Mật khẩu phải có ít nhất 8 ký tự.',
+  password_too_long: 'Mật khẩu không được vượt quá 128 ký tự.',
   duplicate: 'Mã đăng nhập đã tồn tại.',
   failed: 'Không thể tạo tài khoản. Vui lòng thử lại.',
   name_missing: 'Vui lòng nhập tên thành viên.',

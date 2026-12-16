@@ -160,7 +160,7 @@ export async function createTransactionAction(formData: FormData) {
   const transactionDate = parseTransactionDate(
     formData.get('transaction_date')
   )
-  const note = parseOptionalNote(formData.get('note'))
+  const parsedNote = parseOptionalNote(formData.get('note'))
   const returnContext = readReturnContext(formData)
 
   if (amount === null) {
@@ -189,6 +189,17 @@ export async function createTransactionAction(formData: FormData) {
       category: returnContext.category,
     })
   }
+
+  if (!parsedNote.ok) {
+    expensesRedirect({
+      kind: 'error',
+      code: 'tx_invalid_note',
+      month: returnContext.month,
+      category: returnContext.category,
+    })
+  }
+
+  const note = parsedNote.note
 
   const now = new Date().toISOString()
   let insertError: { code?: string; message?: string } | null = null
@@ -257,7 +268,7 @@ export async function updateTransactionAction(formData: FormData) {
   const transactionDate = parseTransactionDate(
     formData.get('transaction_date')
   )
-  const note = parseOptionalNote(formData.get('note'))
+  const parsedNote = parseOptionalNote(formData.get('note'))
   const returnContext = readReturnContext(formData)
 
   if (transactionId === null) {
@@ -295,6 +306,17 @@ export async function updateTransactionAction(formData: FormData) {
       category: returnContext.category,
     })
   }
+
+  if (!parsedNote.ok) {
+    expensesRedirect({
+      kind: 'error',
+      code: 'tx_invalid_note',
+      month: returnContext.month,
+      category: returnContext.category,
+    })
+  }
+
+  const note = parsedNote.note
 
   let updateError: { code?: string; message?: string } | null = null
   let updatedRows: { id: string }[] | null = null

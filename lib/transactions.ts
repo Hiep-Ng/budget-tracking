@@ -1,3 +1,5 @@
+import { isTransactionNoteWithinLimit } from './input-limits'
+
 export const TRANSACTION_CATEGORIES = [
   'food',
   'transport',
@@ -120,11 +122,24 @@ export function parseTransactionDate(
   return value
 }
 
+export type ParseOptionalNoteResult =
+  | { ok: true; note: string | null }
+  | { ok: false }
+
 export function parseOptionalNote(
   raw: FormDataEntryValue | null
-): string | null {
+): ParseOptionalNoteResult {
   const value = String(raw ?? '').trim()
-  return value.length > 0 ? value : null
+
+  if (value.length === 0) {
+    return { ok: true, note: null }
+  }
+
+  if (!isTransactionNoteWithinLimit(value)) {
+    return { ok: false }
+  }
+
+  return { ok: true, note: value }
 }
 
 export function parseTransactionId(

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { ExpenseTransaction } from '@/app/actions/transactions'
 import { sumTransactions } from '@/lib/finance'
@@ -36,20 +36,27 @@ export function ExpensesView({
 }: ExpensesViewProps) {
   const router = useRouter()
   const [category, setCategory] = useState<CategoryFilter>(initialCategory)
+  const [prevInitialCategory, setPrevInitialCategory] =
+    useState<CategoryFilter>(initialCategory)
   const [addOpen, setAddOpen] = useState(false)
   const [selectedTransaction, setSelectedTransaction] =
     useState<ExpenseTransaction | null>(null)
+  const [prevSuccessMessage, setPrevSuccessMessage] = useState(successMessage)
 
-  useEffect(() => {
+  // Adjust local filters when the URL-driven category from the server changes.
+  if (initialCategory !== prevInitialCategory) {
+    setPrevInitialCategory(initialCategory)
     setCategory(initialCategory)
-  }, [initialCategory])
+  }
 
-  useEffect(() => {
+  // Close modals after a successful create/update/delete redirect.
+  if (successMessage !== prevSuccessMessage) {
+    setPrevSuccessMessage(successMessage)
     if (successMessage) {
       setAddOpen(false)
       setSelectedTransaction(null)
     }
-  }, [successMessage])
+  }
 
   const filteredTransactions = useMemo(() => {
     if (category === 'all') {

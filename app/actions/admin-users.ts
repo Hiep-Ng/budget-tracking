@@ -4,6 +4,12 @@
 import argon2 from 'argon2'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
+import {
+  isMemberNameWithinLimit,
+  isPasswordLengthValid,
+  isUserCodeWithinLimit,
+  PASSWORD_MIN_LENGTH,
+} from '@/lib/input-limits'
 import { deleteAllSessionsForUser, requireAdmin } from '@/lib/session'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 
@@ -73,12 +79,24 @@ export async function createMemberAction(formData: FormData) {
     redirect('/admin/users?error=missing')
   }
 
+  if (!isUserCodeWithinLimit(userCode)) {
+    redirect('/admin/users?error=code_too_long')
+  }
+
   if (!/^[A-Z0-9_-]+$/.test(userCode)) {
     redirect('/admin/users?error=invalid_code')
   }
 
-  if (password.length < 8) {
-    redirect('/admin/users?error=weak_password')
+  if (!isMemberNameWithinLimit(name)) {
+    redirect('/admin/users?error=name_too_long')
+  }
+
+  if (!isPasswordLengthValid(password)) {
+    if (password.length < PASSWORD_MIN_LENGTH) {
+      redirect('/admin/users?error=weak_password')
+    }
+
+    redirect('/admin/users?error=password_too_long')
   }
 
   // Mã hóa mật khẩu bằng Argon2id. Không ghi mật khẩu hoặc hash ra log.
@@ -147,6 +165,10 @@ export async function updateMemberNameAction(formData: FormData) {
     redirect('/admin/users?error=name_missing')
   }
 
+  if (!isMemberNameWithinLimit(newName)) {
+    redirect('/admin/users?error=name_too_long')
+  }
+
   let updateError: { code?: string; message?: string } | null = null
   let updatedRows: { id: string }[] | null = null
 
@@ -199,8 +221,12 @@ export async function resetMemberPasswordAction(formData: FormData) {
     redirect('/admin/users?error=reset_missing')
   }
 
-  if (newPassword.length < 8) {
-    redirect('/admin/users?error=weak_password')
+  if (!isPasswordLengthValid(newPassword)) {
+    if (newPassword.length < PASSWORD_MIN_LENGTH) {
+      redirect('/admin/users?error=weak_password')
+    }
+
+    redirect('/admin/users?error=password_too_long')
   }
 
   // Hash mật khẩu bằng Argon2id. Không ghi mật khẩu hoặc hash ra log.

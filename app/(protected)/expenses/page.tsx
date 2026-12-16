@@ -31,6 +31,7 @@ const ERROR_MESSAGES: Record<string, string> = {
     'Số tiền khoản chi phải là số nguyên dương, không chấp nhận số 0, số âm hoặc số thập phân.',
   tx_invalid_category: 'Danh mục khoản chi không hợp lệ.',
   tx_invalid_date: 'Ngày chi không hợp lệ.',
+  tx_invalid_note: 'Ghi chú không được vượt quá 500 ký tự.',
   tx_create_failed: 'Không thể thêm khoản chi. Vui lòng thử lại.',
   tx_update_failed: 'Không thể cập nhật khoản chi. Vui lòng thử lại.',
   tx_delete_failed: 'Không thể xóa khoản chi. Vui lòng thử lại.',
