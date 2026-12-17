@@ -1,2 +1,5 @@
 export { BudgetOverview } from './budget-overview'
+export { DailySpendingCards } from './daily-spending-cards'
+export { DashboardHeader } from './dashboard-header'
+export { RecentTransactions } from './recent-transactions'
 export { SpendingSummary } from './spending-summary'

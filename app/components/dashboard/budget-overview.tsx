@@ -1,10 +1,18 @@
+import { PiggyBankIcon, WalletIcon } from 'lucide-react'
 import { saveBudgetAction } from '@/app/actions/budget'
+import {
+  AppBadge,
+  AppButton,
+  AppCard,
+  AppInput,
+} from '@/app/components/shared'
 import { formatVndAmount } from '@/lib/finance'
 
 type BudgetOverviewProps = {
   monthLabel: string
   budgetAmount: number | null
   spentAmount: number
+  remainingAmount: number | null
   progressPercent: number
   isOverBudget: boolean
   loadError?: string | null
@@ -14,6 +22,7 @@ export function BudgetOverview({
   monthLabel,
   budgetAmount,
   spentAmount,
+  remainingAmount,
   progressPercent,
   isOverBudget,
   loadError = null,
@@ -22,94 +31,143 @@ export function BudgetOverview({
   // Cap bar width only; progressPercent itself may exceed 100 when overspent.
   const barPercent = hasBudget ? Math.min(100, progressPercent) : 0
   const displayPercent = hasBudget ? progressPercent : 0
+  const remainingIsNegative =
+    remainingAmount !== null && remainingAmount < 0
+
+  const progressTone = isOverBudget
+    ? 'bg-destructive'
+    : barPercent >= 80
+      ? 'bg-butter'
+      : 'bg-secondary'
 
   return (
-    <section className="rounded-lg border border-neutral-200 bg-white p-4">
-      <h2 className="text-lg font-semibold">Ngân sách tháng</h2>
-      <p className="mt-1 text-sm text-neutral-600">
-        Tháng hiện tại: {monthLabel}
-      </p>
-
-      {loadError ? (
-        <p className="mt-3 text-sm text-red-700">{loadError}</p>
-      ) : hasBudget ? (
-        <p className="mt-3 text-sm">
-          Ngân sách đã thiết lập: {formatVndAmount(budgetAmount)}
-        </p>
-      ) : (
-        <p className="mt-3 text-sm text-neutral-600">
-          Chưa thiết lập ngân sách cho tháng này.
-        </p>
-      )}
-
-      <div className="mt-4">
-        <div className="flex items-center justify-between text-sm">
-          <span className="font-medium">Tiến độ chi tiêu</span>
-          <span className="text-neutral-600">
-            {hasBudget
-              ? `${formatVndAmount(spentAmount)} / ${formatVndAmount(budgetAmount)}`
-              : formatVndAmount(spentAmount)}
-          </span>
+    <AppCard className="gap-4 bg-card">
+      <div className="flex items-start justify-between gap-inline">
+        <div className="flex min-w-0 flex-col gap-stack">
+          <p className="inline-flex items-center gap-stack text-caption font-medium text-muted-foreground">
+            <WalletIcon className="size-3.5" aria-hidden="true" />
+            Ngân sách tháng này
+          </p>
+          <h2 className="font-heading text-heading font-semibold text-foreground">
+            {monthLabel}
+          </h2>
         </div>
-
-        <div
-          className="mt-2 h-2 overflow-hidden rounded-full bg-neutral-100"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={barPercent}
-          aria-label="Tiến độ chi tiêu tháng"
-        >
-          <div
-            className={`h-full rounded-full transition-[width] ${
-              isOverBudget
-                ? 'bg-red-600'
+        <AppBadge
+          variant={
+            !hasBudget
+              ? 'neutral'
+              : isOverBudget
+                ? 'danger'
                 : barPercent >= 80
-                  ? 'bg-amber-500'
-                  : 'bg-neutral-900'
-            }`}
-            style={{ width: `${barPercent}%` }}
-          />
-        </div>
-
-        <p
-          className={`mt-2 text-sm ${
-            isOverBudget ? 'text-red-700' : 'text-neutral-600'
-          }`}
+                  ? 'warning'
+                  : 'success'
+          }
         >
           {!hasBudget
-            ? 'Thiết lập ngân sách để theo dõi tiến độ chi tiêu.'
+            ? 'Chưa thiết lập'
             : isOverBudget
-              ? `Đã vượt ngân sách (${displayPercent}%).`
-              : `Đã dùng ${displayPercent}% ngân sách tháng.`}
-        </p>
+              ? 'Vượt ngân sách'
+              : `Đã dùng ${displayPercent}%`}
+        </AppBadge>
       </div>
 
-      <form action={saveBudgetAction} className="mt-4 flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="amount" className="text-sm font-medium">
-            Số tiền ngân sách (VND)
-          </label>
-          <input
-            id="amount"
-            name="amount"
-            type="text"
-            inputMode="numeric"
-            required
-            autoComplete="off"
-            defaultValue={hasBudget ? String(budgetAmount) : ''}
-            placeholder="Ví dụ: 10000000"
-            className="rounded-md border border-neutral-300 px-3 py-2 text-sm"
-          />
-        </div>
+      {loadError ? (
+        <p className="text-label text-destructive" role="alert">
+          {loadError}
+        </p>
+      ) : hasBudget ? (
+        <div className="flex flex-col gap-4">
+          <div className="rounded-control bg-primary/15 px-4 py-4">
+            <p className="text-caption text-muted-foreground">Còn lại</p>
+            <p
+              className={`mt-1 font-heading text-display font-semibold tabular-nums ${
+                remainingIsNegative ? 'text-destructive' : 'text-foreground'
+              }`}
+            >
+              {formatVndAmount(remainingAmount ?? 0)}
+            </p>
+          </div>
 
-        <button
-          type="submit"
-          className="w-fit rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white"
-        >
+          <div className="grid grid-cols-2 gap-inline">
+            <div className="rounded-control bg-muted px-3 py-3">
+              <p className="text-caption text-muted-foreground">Ngân sách</p>
+              <p className="mt-1 text-label font-semibold tabular-nums text-foreground">
+                {formatVndAmount(budgetAmount)}
+              </p>
+            </div>
+            <div className="rounded-control bg-muted px-3 py-3">
+              <p className="text-caption text-muted-foreground">Đã chi</p>
+              <p className="mt-1 text-label font-semibold tabular-nums text-foreground">
+                {formatVndAmount(spentAmount)}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-stack">
+            <div className="flex items-center justify-between gap-inline text-caption">
+              <span className="font-medium text-foreground">
+                Tiến độ chi tiêu
+              </span>
+              <span className="text-muted-foreground">
+                {formatVndAmount(spentAmount)} / {formatVndAmount(budgetAmount)}
+              </span>
+            </div>
+            <div
+              className="h-3 overflow-hidden rounded-pill bg-muted"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={barPercent}
+              aria-label="Tiến độ chi tiêu tháng"
+            >
+              <div
+                className={`h-full rounded-pill transition-[width] ${progressTone}`}
+                style={{ width: `${barPercent}%` }}
+              />
+            </div>
+            <p
+              className={`text-caption ${
+                isOverBudget ? 'text-destructive' : 'text-muted-foreground'
+              }`}
+            >
+              {isOverBudget
+                ? `Đã vượt ngân sách (${displayPercent}%).`
+                : `Đã dùng ${displayPercent}% ngân sách tháng.`}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3 rounded-control bg-muted px-4 py-4">
+          <p className="inline-flex items-center gap-stack text-label font-medium text-foreground">
+            <PiggyBankIcon className="size-4 text-primary" aria-hidden="true" />
+            Chưa thiết lập ngân sách
+          </p>
+          <p className="text-label text-muted-foreground">
+            Nhập số tiền ngân sách tháng này để theo dõi còn lại, tiến độ chi
+            tiêu và mức tiêu mỗi ngày.
+          </p>
+          <p className="text-label tabular-nums text-foreground">
+            Đã chi tháng này: {formatVndAmount(spentAmount)}
+          </p>
+        </div>
+      )}
+
+      <form action={saveBudgetAction} className="flex flex-col gap-field">
+        <AppInput
+          id="amount"
+          name="amount"
+          type="text"
+          inputMode="numeric"
+          required
+          autoComplete="off"
+          label="Số tiền ngân sách (VND)"
+          defaultValue={hasBudget ? String(budgetAmount) : ''}
+          placeholder="Ví dụ: 10000000"
+        />
+        <AppButton type="submit" className="w-full">
           Lưu ngân sách
-        </button>
+        </AppButton>
       </form>
-    </section>
+    </AppCard>
   )
 }

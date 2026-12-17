@@ -2,6 +2,10 @@ export type TransactionAmountItem = {
   amount: number
 }
 
+export type DatedTransactionAmountItem = TransactionAmountItem & {
+  transaction_date: string
+}
+
 export type SpendingOverview = {
   monthlyBudget: number | null
   totalSpent: number
@@ -28,6 +32,44 @@ export function sumTransactions(
   }
 
   return total
+}
+
+/**
+ * Sum transactions whose `transaction_date` equals `date` (YYYY-MM-DD).
+ * Returns 0 when nothing matches.
+ */
+export function sumTransactionsOnDate(
+  transactions: ReadonlyArray<DatedTransactionAmountItem>,
+  date: string
+): number {
+  const matched: TransactionAmountItem[] = []
+
+  for (const transaction of transactions) {
+    if (transaction.transaction_date === date) {
+      matched.push(transaction)
+    }
+  }
+
+  return sumTransactions(matched)
+}
+
+/**
+ * Amount still available to spend today.
+ * Formula: max(0, dailyReferenceBudget - todaySpent).
+ * Returns 0 when either value is invalid.
+ */
+export function computeTodayRemainingSpendable(
+  dailyReferenceBudget: number,
+  todaySpent: number
+): number {
+  if (
+    !Number.isFinite(dailyReferenceBudget) ||
+    !Number.isFinite(todaySpent)
+  ) {
+    return 0
+  }
+
+  return Math.max(0, dailyReferenceBudget - Math.max(0, todaySpent))
 }
 
 /** Remaining budget for the month. May be negative when overspent. */

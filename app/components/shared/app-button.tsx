@@ -1,3 +1,5 @@
+"use client"
+
 import type { ComponentProps } from "react"
 import { Loader2Icon } from "lucide-react"
 

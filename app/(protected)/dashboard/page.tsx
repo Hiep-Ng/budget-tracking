@@ -1,21 +1,27 @@
 import { Suspense } from 'react'
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/session'
 import { getCurrentMonthBudget } from '@/app/actions/budget'
 import { getTransactions } from '@/app/actions/transactions'
 import {
   formatBudgetMonthLabel,
+  formatVietnameseDateLabel,
   getDaysInMonth,
   getRemainingDaysInMonth,
+  getVietnameseGreeting,
 } from '@/lib/budget'
 import {
   computeSpendingOverview,
+  computeTodayRemainingSpendable,
   sumTransactions,
+  sumTransactionsOnDate,
 } from '@/lib/finance'
+import { getTodayInVietnam } from '@/lib/transactions'
 import {
   BudgetOverview,
-  SpendingSummary,
+  DailySpendingCards,
+  DashboardHeader,
+  RecentTransactions,
 } from '@/app/components/dashboard'
 
 type DashboardSearchParams = Promise<{
@@ -32,6 +38,8 @@ const ERROR_MESSAGES: Record<string, string> = {
     'Số tiền ngân sách phải là số nguyên dương, không chấp nhận số 0, số âm hoặc số thập phân.',
   save_failed: 'Không thể lưu ngân sách. Vui lòng thử lại.',
 }
+
+const RECENT_TRANSACTION_LIMIT = 5
 
 function readParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value
@@ -56,6 +64,7 @@ async function DashboardContent({
     getTransactions(),
   ])
 
+  const now = new Date()
   const monthLabel = formatBudgetMonthLabel(budgetResult.monthStart)
   const monthlyBudget =
     budgetResult.ok && budgetResult.budget
@@ -68,26 +77,43 @@ async function DashboardContent({
     daysInMonth: getDaysInMonth(budgetResult.monthStart),
     remainingDays: getRemainingDaysInMonth(budgetResult.monthStart),
   })
+  const todaySpent = sumTransactionsOnDate(
+    transactionsResult.transactions,
+    getTodayInVietnam(now)
+  )
+  const todayRemainingAmount =
+    overview.dailyReferenceBudget === null
+      ? null
+      : computeTodayRemainingSpendable(
+          overview.dailyReferenceBudget,
+          todaySpent
+        )
   const isOverBudget =
     overview.monthlyBudget !== null &&
     overview.totalSpent > overview.monthlyBudget
+  const recentTransactions = transactionsResult.transactions.slice(
+    0,
+    RECENT_TRANSACTION_LIMIT
+  )
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="mt-2 text-sm text-neutral-600">Xin chào: {user.name}</p>
-        <p className="text-sm text-neutral-600">Mã người dùng: {user.userCode}</p>
-        <p className="text-sm text-neutral-600">Vai trò: {user.role}</p>
-      </header>
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-section px-page-x py-page-y">
+      <DashboardHeader
+        greeting={getVietnameseGreeting(now)}
+        userName={user.name}
+        dateLabel={formatVietnameseDateLabel(now)}
+      />
 
       {successMessage ? (
-        <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <p className="rounded-control bg-secondary/25 px-4 py-3 text-label text-secondary-foreground">
           {successMessage}
         </p>
       ) : null}
       {errorMessage ? (
-        <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p
+          className="rounded-control bg-destructive/15 px-4 py-3 text-label text-destructive"
+          role="alert"
+        >
           {errorMessage}
         </p>
       ) : null}
@@ -96,37 +122,27 @@ async function DashboardContent({
         monthLabel={monthLabel}
         budgetAmount={overview.monthlyBudget}
         spentAmount={overview.totalSpent}
+        remainingAmount={overview.remainingBudget}
         progressPercent={overview.spendingPercentage}
         isOverBudget={isOverBudget}
         loadError={budgetResult.ok ? null : budgetResult.error}
       />
 
       {!transactionsResult.ok ? (
-        <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p
+          className="rounded-control bg-destructive/15 px-4 py-3 text-label text-destructive"
+          role="alert"
+        >
           {transactionsResult.error}
         </p>
       ) : null}
 
-      <SpendingSummary
-        spentAmount={overview.totalSpent}
-        remainingAmount={overview.remainingBudget}
-        referenceDailyAmount={overview.dailyReferenceBudget}
+      <DailySpendingCards
+        todayRemainingAmount={todayRemainingAmount}
         safeDailyAmount={overview.safeDailyBudget}
       />
 
-      <section className="rounded-lg border border-neutral-200 bg-white p-4">
-        <h2 className="text-lg font-semibold">Khoản chi</h2>
-        <p className="mt-1 text-sm text-neutral-600">
-          Theo dõi sao kê chi tiêu theo tháng, lọc danh mục, thêm và xóa khoản
-          chi.
-        </p>
-        <Link
-          href="/expenses"
-          className="mt-4 inline-flex rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white"
-        >
-          Mở trang Chi tiêu
-        </Link>
-      </section>
+      <RecentTransactions transactions={recentTransactions} />
     </main>
   )
 }
@@ -137,7 +153,13 @@ export default function DashboardPage({
   searchParams: DashboardSearchParams
 }) {
   return (
-    <Suspense fallback={<p className="px-4 py-6">Đang tải Dashboard...</p>}>
+    <Suspense
+      fallback={
+        <p className="px-page-x py-page-y text-label text-muted-foreground">
+          Đang tải Dashboard...
+        </p>
+      }
+    >
       <DashboardContent searchParams={searchParams} />
     </Suspense>
   )

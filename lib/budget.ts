@@ -84,6 +84,49 @@ export function getDayOfMonthInVietnam(date = new Date()): number {
   return day
 }
 
+/** Hour of day (0–23) in Asia/Ho_Chi_Minh. */
+export function getHourInVietnam(date = new Date()): number {
+  const hour = Number(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      hour: 'numeric',
+      hourCycle: 'h23',
+    }).format(date)
+  )
+
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23) {
+    throw new Error('Could not determine hour of day')
+  }
+
+  return hour
+}
+
+/** Friendly greeting based on the current hour in Asia/Ho_Chi_Minh. */
+export function getVietnameseGreeting(date = new Date()): string {
+  const hour = getHourInVietnam(date)
+
+  if (hour >= 5 && hour < 12) {
+    return 'Chào buổi sáng!'
+  }
+
+  if (hour >= 12 && hour < 18) {
+    return 'Chào buổi chiều!'
+  }
+
+  return 'Chào buổi tối!'
+}
+
+/** Display label for today, e.g. "thứ Tư, 16 tháng 12, 2026". */
+export function formatVietnameseDateLabel(date = new Date()): string {
+  return new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(date)
+}
+
 /** Remaining calendar days in the month, including today (Asia/Ho_Chi_Minh). */
 export function getRemainingDaysInMonth(
   monthStart: string,
