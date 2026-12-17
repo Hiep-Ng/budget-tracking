@@ -18,7 +18,7 @@ import { AppCard } from '@/app/components/shared'
 import { formatVndAmount } from '@/lib/finance'
 import {
   formatTransactionCategoryLabel,
-  formatTransactionDateLabel,
+  formatTransactionDateTimeLabel,
   TRANSACTION_CATEGORIES,
   type TransactionCategory,
 } from '@/lib/transactions'
@@ -97,30 +97,44 @@ export function RecentTransactions({
         </div>
       ) : (
         <ul className="flex flex-col">
-          {transactions.map((transaction) => (
-            <li
-              key={transaction.id}
-              className="flex items-start gap-inline border-b border-border py-3 last:border-b-0 last:pb-0 first:pt-0"
-            >
-              <CategoryIcon category={transaction.category} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-label font-medium text-foreground">
-                  {formatTransactionCategoryLabel(transaction.category)}
-                </p>
-                {transaction.note ? (
-                  <p className="mt-0.5 truncate text-caption text-muted-foreground">
-                    {transaction.note}
+          {transactions.map((transaction) => {
+            const note = transaction.note?.trim() ?? ''
+            const categoryLabel = formatTransactionCategoryLabel(
+              transaction.category
+            )
+            const title = note || categoryLabel
+            const dateTimeLabel = formatTransactionDateTimeLabel(
+              transaction.created_at,
+              transaction.transaction_date
+            )
+
+            return (
+              <li
+                key={transaction.id}
+                className="flex items-start gap-inline border-b border-border py-3 last:border-b-0 last:pb-0 first:pt-0"
+              >
+                <CategoryIcon category={transaction.category} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-label font-semibold text-foreground">
+                    {title}
                   </p>
-                ) : null}
-                <p className="mt-0.5 text-caption text-muted-foreground">
-                  {formatTransactionDateLabel(transaction.transaction_date)}
-                </p>
-              </div>
-              <p className="shrink-0 text-label font-semibold tabular-nums text-foreground">
-                {formatVndAmount(transaction.amount)}
-              </p>
-            </li>
-          ))}
+                  {note ? (
+                    <p className="mt-0.5 truncate text-caption text-muted-foreground">
+                      {categoryLabel}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-0.5">
+                  <p className="whitespace-nowrap text-caption text-muted-foreground">
+                    {dateTimeLabel}
+                  </p>
+                  <p className="text-label font-semibold tabular-nums text-foreground">
+                    {formatVndAmount(transaction.amount)}
+                  </p>
+                </div>
+              </li>
+            )
+          })}
         </ul>
       )}
     </AppCard>

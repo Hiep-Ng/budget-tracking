@@ -168,6 +168,31 @@ export function formatTransactionDateLabel(value: string): string {
   return `${day}/${month}/${year}`
 }
 
+export function formatTransactionClockLabel(value: string): string {
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) {
+    return ''
+  }
+
+  return new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(date)
+}
+
+export function formatTransactionDateTimeLabel(
+  createdAt: string,
+  transactionDate: string
+): string {
+  const timeLabel = formatTransactionClockLabel(createdAt)
+  const dateLabel = formatTransactionDateLabel(transactionDate)
+
+  return timeLabel ? `${timeLabel} ${dateLabel}` : dateLabel
+}
+
 const MONTH_START_RE = /^\d{4}-\d{2}-01$/
 
 /** Validates a YYYY-MM-01 month start value. */

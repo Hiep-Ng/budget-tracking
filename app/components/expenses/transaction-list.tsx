@@ -5,9 +5,9 @@ import { formatVndAmount } from '@/lib/finance'
 import {
   formatTransactionCategoryLabel,
   formatTransactionDateLabel,
+  formatTransactionDateTimeLabel,
 } from '@/lib/transactions'
 import type { DayGroup } from './types'
-import { formatCreatedAtLabel } from './utils'
 
 type TransactionListProps = {
   dayGroups: DayGroup[]
@@ -39,35 +39,49 @@ export function TransactionList({
             {formatTransactionDateLabel(group.date)}
           </div>
           <ul>
-            {group.items.map((transaction) => (
-              <li
-                key={transaction.id}
-                className="border-b border-neutral-100 last:border-b-0"
-              >
-                <button
-                  type="button"
-                  onClick={() => onSelectTransaction(transaction)}
-                  className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left hover:bg-neutral-50"
+            {group.items.map((transaction) => {
+              const note = transaction.note?.trim() ?? ''
+              const categoryLabel = formatTransactionCategoryLabel(
+                transaction.category
+              )
+              const title = note || categoryLabel
+              const dateTimeLabel = formatTransactionDateTimeLabel(
+                transaction.created_at,
+                transaction.transaction_date
+              )
+
+              return (
+                <li
+                  key={transaction.id}
+                  className="border-b border-neutral-100 last:border-b-0"
                 >
-                  <div className="min-w-0">
-                    <p className="font-medium text-neutral-900">
-                      {formatTransactionCategoryLabel(transaction.category)}
-                    </p>
-                    {transaction.note ? (
-                      <p className="mt-0.5 truncate text-sm text-neutral-600">
-                        {transaction.note}
+                  <button
+                    type="button"
+                    onClick={() => onSelectTransaction(transaction)}
+                    className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left hover:bg-neutral-50"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold text-neutral-900">
+                        {title}
                       </p>
-                    ) : null}
-                    <p className="mt-0.5 text-xs text-neutral-500">
-                      {formatCreatedAtLabel(transaction.created_at)}
-                    </p>
-                  </div>
-                  <p className="shrink-0 font-medium text-neutral-900">
-                    {formatVndAmount(transaction.amount)}
-                  </p>
-                </button>
-              </li>
-            ))}
+                      {note ? (
+                        <p className="mt-0.5 truncate text-sm text-neutral-600">
+                          {categoryLabel}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-0.5">
+                      <p className="whitespace-nowrap text-xs text-neutral-500">
+                        {dateTimeLabel}
+                      </p>
+                      <p className="font-medium text-neutral-900">
+                        {formatVndAmount(transaction.amount)}
+                      </p>
+                    </div>
+                  </button>
+                </li>
+              )
+            })}
           </ul>
         </div>
       ))}
