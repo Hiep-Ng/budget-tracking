@@ -16,6 +16,7 @@ import {
 type ExpensesSearchParams = Promise<{
   month?: string | string[]
   category?: string | string[]
+  add?: string | string[]
   success?: string | string[]
   error?: string | string[]
 }>
@@ -90,6 +91,7 @@ async function ExpensesContent({
         successMessage={successMessage ?? null}
         errorMessage={errorMessage ?? null}
         today={getTodayInVietnam()}
+        initialAddOpen={readParam(params.add) === '1'}
       />
     </main>
   )

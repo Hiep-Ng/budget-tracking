@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { ExpenseTransaction } from '@/app/actions/transactions'
 import { sumTransactions } from '@/lib/finance'
 import { AddExpenseModal } from './add-expense-modal'
@@ -22,6 +22,7 @@ type ExpensesViewProps = {
   successMessage: string | null
   errorMessage: string | null
   today: string
+  initialAddOpen?: boolean
 }
 
 export function ExpensesView({
@@ -33,12 +34,16 @@ export function ExpensesView({
   successMessage,
   errorMessage,
   today,
+  initialAddOpen = false,
 }: ExpensesViewProps) {
   const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
   const [category, setCategory] = useState<CategoryFilter>(initialCategory)
   const [prevInitialCategory, setPrevInitialCategory] =
     useState<CategoryFilter>(initialCategory)
-  const [addOpen, setAddOpen] = useState(false)
+  const [addOpen, setAddOpen] = useState(initialAddOpen)
+  const [prevInitialAddOpen, setPrevInitialAddOpen] = useState(initialAddOpen)
   const [selectedTransaction, setSelectedTransaction] =
     useState<ExpenseTransaction | null>(null)
   const [prevSuccessMessage, setPrevSuccessMessage] = useState(successMessage)
@@ -47,6 +52,13 @@ export function ExpensesView({
   if (initialCategory !== prevInitialCategory) {
     setPrevInitialCategory(initialCategory)
     setCategory(initialCategory)
+  }
+
+  if (initialAddOpen !== prevInitialAddOpen) {
+    setPrevInitialAddOpen(initialAddOpen)
+    if (initialAddOpen) {
+      setAddOpen(true)
+    }
   }
 
   // Close modals after a successful create/update/delete redirect.
@@ -89,6 +101,19 @@ export function ExpensesView({
     }
 
     router.push(`/expenses?${params.toString()}`, { scroll: false })
+  }
+
+  function closeAddModal() {
+    setAddOpen(false)
+
+    if (searchParams.get('add') !== '1') {
+      return
+    }
+
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete('add')
+    const query = params.toString()
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
   }
 
   return (
@@ -151,7 +176,7 @@ export function ExpensesView({
         selectedMonth={selectedMonth}
         category={category}
         today={today}
-        onClose={() => setAddOpen(false)}
+        onClose={closeAddModal}
       />
 
       <ExpenseDetailModal
