@@ -42,9 +42,9 @@ function AppNavBar({
   return (
     <nav
       aria-label="Điều hướng chính"
-      className="fixed inset-x-0 bottom-0 z-30 w-full rounded-t-surface border-t border-border bg-card shadow-raised"
+      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 rounded-surface border border-border bg-card shadow-raised"
     >
-      <div className="mx-auto flex w-full max-w-lg items-end justify-between gap-1 px-page-x pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:max-w-xl">
+      <div className="mx-auto flex w-full max-w-lg items-end justify-between gap-1 px-page-x py-2 md:max-w-xl">
         <Link
           href="/dashboard"
           aria-label="Home"

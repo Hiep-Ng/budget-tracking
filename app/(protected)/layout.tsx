@@ -32,7 +32,7 @@ async function ProtectedContent({
           </Link>
         </div>
       ) : null}
-      <div className="flex min-h-0 flex-1 flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+      <div className="flex min-h-0 flex-1 flex-col pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
         {children}
       </div>
       <AppNav />
