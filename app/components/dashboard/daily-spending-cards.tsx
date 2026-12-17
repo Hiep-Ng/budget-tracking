@@ -24,7 +24,7 @@ export function DailySpendingCards({
 
   return (
     <section className="grid grid-cols-2 gap-inline">
-      <AppCard className="gap-3 bg-primary/15 p-4 shadow-card">
+      <AppCard className="gap-1.5 bg-primary/15 p-3 shadow-card">
         <p className="inline-flex items-center gap-1.5 text-caption font-medium text-muted-foreground">
           <SunriseIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
           Hôm nay còn có thể tiêu
@@ -45,7 +45,7 @@ export function DailySpendingCards({
         </p>
       </AppCard>
 
-      <AppCard className="gap-3 bg-secondary/25 p-4 shadow-card">
+      <AppCard className="gap-1.5 bg-secondary/25 p-3 shadow-card">
         <p className="inline-flex items-center gap-1.5 text-caption font-medium text-muted-foreground">
           <CalendarHeartIcon
             className="size-3.5 shrink-0 text-secondary-foreground"

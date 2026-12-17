@@ -8,6 +8,7 @@ import {
   HouseIcon,
   LogOutIcon,
   ReceiptIcon,
+  UsersIcon,
 } from 'lucide-react'
 import { logoutAction } from '@/app/actions/auth'
 import { cn } from '@/lib/utils'
@@ -31,13 +32,16 @@ function AppNavBar({
   pathname,
   addHref,
   addActive,
+  isAdmin,
 }: {
   pathname: string
   addHref: string
   addActive: boolean
+  isAdmin: boolean
 }) {
   const homeActive = isActivePath(pathname, '/dashboard')
   const expensesActive = isActivePath(pathname, '/expenses')
+  const membersActive = isActivePath(pathname, '/admin')
 
   return (
     <nav
@@ -54,6 +58,21 @@ function AppNavBar({
         >
           <HouseIcon className="size-5" aria-hidden="true" />
         </Link>
+
+        {isAdmin ? (
+          <Link
+            href="/admin/users"
+            aria-label="Quản lý thành viên"
+            title="Quản lý thành viên"
+            aria-current={membersActive ? 'page' : undefined}
+            className={cn(
+              NAV_ITEM_CLASS,
+              membersActive && 'bg-primary/25 text-foreground'
+            )}
+          >
+            <UsersIcon className="size-5" aria-hidden="true" />
+          </Link>
+        ) : null}
 
         <div className="flex min-w-touch flex-1 justify-center">
           <Link
@@ -98,7 +117,7 @@ function AppNavBar({
   )
 }
 
-function AppNavContent() {
+function AppNavContent({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const addActive =
@@ -109,20 +128,26 @@ function AppNavContent() {
       pathname={pathname}
       addHref={buildAddExpenseHref(pathname, searchParams.toString())}
       addActive={addActive}
+      isAdmin={isAdmin}
     />
   )
 }
 
-function AppNavFallback() {
+function AppNavFallback({ isAdmin }: { isAdmin: boolean }) {
   return (
-    <AppNavBar pathname="" addHref="/expenses?add=1" addActive={false} />
+    <AppNavBar
+      pathname=""
+      addHref="/expenses?add=1"
+      addActive={false}
+      isAdmin={isAdmin}
+    />
   )
 }
 
-export function AppNav() {
+export function AppNav({ isAdmin = false }: { isAdmin?: boolean }) {
   return (
-    <Suspense fallback={<AppNavFallback />}>
-      <AppNavContent />
+    <Suspense fallback={<AppNavFallback isAdmin={isAdmin} />}>
+      <AppNavContent isAdmin={isAdmin} />
     </Suspense>
   )
 }
