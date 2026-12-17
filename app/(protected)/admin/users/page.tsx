@@ -1,12 +1,10 @@
-
 import { Suspense } from 'react'
+import { listMembers } from '@/app/actions/admin-users'
 import {
-  createMemberAction,
-  listMembers,
-  resetMemberPasswordAction,
-  toggleMemberStatusAction,
-  updateMemberNameAction,
-} from '@/app/actions/admin-users'
+  AdminUsersHeader,
+  CreateMemberForm,
+  MemberList,
+} from '@/app/components/admin'
 import { requireAdmin } from '@/lib/session'
 
 type AdminUsersSearchParams = Promise<{
@@ -45,18 +43,16 @@ const ERROR_MESSAGES: Record<string, string> = {
     'Tài khoản đã được khóa nhưng không thu hồi được phiên đăng nhập. Vui lòng thử khóa lại lần nữa.',
 }
 
+const CREATE_ERROR_CODES = new Set([
+  'missing',
+  'invalid_code',
+  'code_too_long',
+  'duplicate',
+  'failed',
+])
+
 function readParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value
-}
-
-function formatCreatedAt(value: string) {
-  const date = new Date(value)
-
-  if (Number.isNaN(date.getTime())) {
-    return value
-  }
-
-  return date.toLocaleDateString('vi-VN')
 }
 
 async function AdminUsersContent({
@@ -64,151 +60,47 @@ async function AdminUsersContent({
 }: {
   searchParams: AdminUsersSearchParams
 }) {
-  const admin = await requireAdmin()
+  await requireAdmin()
   const params = await searchParams
-  const successMessage = SUCCESS_MESSAGES[readParam(params.success) ?? '']
-  const errorMessage = ERROR_MESSAGES[readParam(params.error) ?? '']
+  const successCode = readParam(params.success) ?? ''
+  const errorCode = readParam(params.error) ?? ''
+  const successMessage = SUCCESS_MESSAGES[successCode]
+  const errorMessage = ERROR_MESSAGES[errorCode]
+  const createErrorMessage =
+    errorMessage && CREATE_ERROR_CODES.has(errorCode) ? errorMessage : null
+  const pageErrorMessage =
+    errorMessage && !CREATE_ERROR_CODES.has(errorCode) ? errorMessage : null
   const membersResult = await listMembers()
+  const members = membersResult.ok ? membersResult.members : []
+  const activeCount = membersResult.ok
+    ? members.filter((member) => member.is_active).length
+    : null
+  const totalCount = membersResult.ok ? members.length : null
 
   return (
-    <main>
-      <h1>Quản lý người dùng</h1>
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-section px-page-x py-page-y">
+      <AdminUsersHeader activeCount={activeCount} totalCount={totalCount} />
 
-      <p>Xin chào Admin: {admin.name}</p>
+      {successMessage ? (
+        <p className="rounded-control bg-secondary/25 px-4 py-3 text-label text-secondary-foreground">
+          {successMessage}
+        </p>
+      ) : null}
+      {pageErrorMessage ? (
+        <p
+          className="rounded-control bg-destructive/15 px-4 py-3 text-label text-destructive"
+          role="alert"
+        >
+          {pageErrorMessage}
+        </p>
+      ) : null}
 
-      {successMessage ? <p>{successMessage}</p> : null}
-      {errorMessage ? <p>{errorMessage}</p> : null}
+      <CreateMemberForm errorMessage={createErrorMessage} />
 
-      <section>
-        <h2>Danh sách thành viên</h2>
-
-        {!membersResult.ok ? (
-          <p>{membersResult.error}</p>
-        ) : membersResult.members.length === 0 ? (
-          <p>Chưa có thành viên nào</p>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>STT</th>
-                <th>Mã đăng nhập</th>
-                <th>Tên thành viên</th>
-                <th>Đặt lại mật khẩu</th>
-                <th>Trạng thái</th>
-                <th>Ngày tạo</th>
-              </tr>
-            </thead>
-            <tbody>
-              {membersResult.members.map((member, index) => (
-                <tr key={member.id}>
-                  <td>{index + 1}</td>
-                  <td>{member.user_code}</td>
-                  <td>
-                    <form action={updateMemberNameAction}>
-                      <input
-                        type="hidden"
-                        name="memberId"
-                        value={member.id}
-                      />
-                      <label htmlFor={`newName-${member.id}`}>
-                        Tên thành viên
-                      </label>
-                      <input
-                        id={`newName-${member.id}`}
-                        name="newName"
-                        type="text"
-                        required
-                        defaultValue={member.name}
-                        autoComplete="off"
-                      />
-                      <button type="submit">Lưu tên</button>
-                    </form>
-                  </td>
-                  <td>
-                    <form action={resetMemberPasswordAction}>
-                      <input
-                        type="hidden"
-                        name="memberId"
-                        value={member.id}
-                      />
-                      <label htmlFor={`newPassword-${member.id}`}>
-                        Mật khẩu mới
-                      </label>
-                      <input
-                        id={`newPassword-${member.id}`}
-                        name="newPassword"
-                        type="password"
-                        required
-                        minLength={8}
-                        autoComplete="new-password"
-                      />
-                      <button type="submit">Đặt lại mật khẩu</button>
-                    </form>
-                  </td>
-                  <td>
-                    <p>
-                      {member.is_active ? 'Đang hoạt động' : 'Đã khóa'}
-                    </p>
-                    <form action={toggleMemberStatusAction}>
-                      <input
-                        type="hidden"
-                        name="memberId"
-                        value={member.id}
-                      />
-                      <button type="submit">
-                        {member.is_active ? 'Khóa tài khoản' : 'Mở khóa'}
-                      </button>
-                    </form>
-                  </td>
-                  <td>{formatCreatedAt(member.created_at)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-
-      <form action={createMemberAction}>
-        <p>Tài khoản mới có vai trò thành viên.</p>
-
-        <div>
-          <label htmlFor="userCode">Mã đăng nhập</label>
-          <input
-            id="userCode"
-            name="userCode"
-            type="text"
-            required
-            autoComplete="off"
-            pattern="[A-Za-z0-9_-]+"
-            placeholder="Ví dụ: USR001"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="name">Tên thành viên</label>
-          <input
-            id="name"
-            name="name"
-            type="text"
-            required
-            autoComplete="off"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="password">Mật khẩu</label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            required
-            minLength={8}
-            autoComplete="new-password"
-          />
-        </div>
-
-        <button type="submit">Tạo tài khoản</button>
-      </form>
+      <MemberList
+        members={members}
+        loadError={membersResult.ok ? null : membersResult.error}
+      />
     </main>
   )
 }
@@ -219,7 +111,13 @@ export default function AdminUsersPage({
   searchParams: AdminUsersSearchParams
 }) {
   return (
-    <Suspense fallback={<p>Đang tải trang quản lý...</p>}>
+    <Suspense
+      fallback={
+        <p className="px-page-x py-page-y text-label text-muted-foreground">
+          Đang tải trang quản lý...
+        </p>
+      }
+    >
       <AdminUsersContent searchParams={searchParams} />
     </Suspense>
   )
