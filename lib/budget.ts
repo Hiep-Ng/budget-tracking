@@ -127,6 +127,54 @@ export function formatVietnameseDateLabel(date = new Date()): string {
   }).format(date)
 }
 
+/**
+ * Monday-first weekday index for a YYYY-MM-DD date.
+ * Monday = 0, Sunday = 6. Returns null when the date is invalid.
+ */
+export function getMondayFirstWeekday(isoDate: string): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate)
+
+  if (!match) {
+    return null
+  }
+
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    !Number.isInteger(day)
+  ) {
+    return null
+  }
+
+  const utcDate = new Date(Date.UTC(year, month - 1, day))
+
+  if (
+    utcDate.getUTCFullYear() !== year ||
+    utcDate.getUTCMonth() !== month - 1 ||
+    utcDate.getUTCDate() !== day
+  ) {
+    return null
+  }
+
+  const weekday = utcDate.getUTCDay()
+  return weekday === 0 ? 6 : weekday - 1
+}
+
+/** Leading empty cells before day 1 of a YYYY-MM-01 month, Monday-first. */
+export function getMonthCalendarOffset(monthStart: string): number {
+  const offset = getMondayFirstWeekday(monthStart)
+
+  if (offset === null) {
+    throw new Error('Invalid month start')
+  }
+
+  return offset
+}
+
 /** Remaining calendar days in the month, including today (Asia/Ho_Chi_Minh). */
 export function getRemainingDaysInMonth(
   monthStart: string,

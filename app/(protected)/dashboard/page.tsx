@@ -11,6 +11,7 @@ import {
   getVietnameseGreeting,
 } from '@/lib/budget'
 import {
+  buildDailyBudgetCalendar,
   computeSpendingOverview,
   computeTodayRemainingSpendable,
   sumTransactions,
@@ -22,6 +23,7 @@ import {
   DailySpendingCards,
   DashboardHeader,
   RecentTransactions,
+  SpendingCalendar,
 } from '@/app/components/dashboard'
 
 type DashboardSearchParams = Promise<{
@@ -77,9 +79,10 @@ async function DashboardContent({
     daysInMonth: getDaysInMonth(budgetResult.monthStart),
     remainingDays: getRemainingDaysInMonth(budgetResult.monthStart),
   })
+  const today = getTodayInVietnam(now)
   const todaySpent = sumTransactionsOnDate(
     transactionsResult.transactions,
-    getTodayInVietnam(now)
+    today
   )
   const todayRemainingAmount =
     overview.dailyReferenceBudget === null
@@ -95,6 +98,13 @@ async function DashboardContent({
     0,
     RECENT_TRANSACTION_LIMIT
   )
+  const calendarDays = buildDailyBudgetCalendar({
+    monthStart: budgetResult.monthStart,
+    daysInMonth: getDaysInMonth(budgetResult.monthStart),
+    today,
+    dailyBudget: overview.dailyReferenceBudget,
+    transactions: transactionsResult.transactions,
+  })
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-section px-page-x py-page-y">
@@ -140,6 +150,13 @@ async function DashboardContent({
       <DailySpendingCards
         todayRemainingAmount={todayRemainingAmount}
         safeDailyAmount={overview.safeDailyBudget}
+      />
+
+      <SpendingCalendar
+        monthStart={budgetResult.monthStart}
+        monthLabel={monthLabel}
+        dailyBudget={overview.dailyReferenceBudget}
+        days={calendarDays}
       />
 
       <RecentTransactions transactions={recentTransactions} />

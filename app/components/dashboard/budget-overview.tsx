@@ -77,7 +77,7 @@ export function BudgetOverview({
         </p>
       ) : hasBudget ? (
         <div className="flex flex-col gap-4">
-          <div className="rounded-control bg-primary/15 px-4 py-4">
+          <div className="rounded-control bg-primary/15 py-4 pr-4 pl-7">
             <p className="text-caption text-muted-foreground">Còn lại</p>
             <p
               className={`mt-1 font-heading text-display font-semibold tabular-nums ${
@@ -89,13 +89,13 @@ export function BudgetOverview({
           </div>
 
           <div className="grid grid-cols-2 gap-inline">
-            <div className="rounded-control bg-muted px-3 py-3">
+            <div className="rounded-control bg-muted py-3 pr-3 pl-6">
               <p className="text-caption text-muted-foreground">Ngân sách</p>
               <p className="mt-1 text-label font-semibold tabular-nums text-foreground">
                 {formatVndAmount(budgetAmount)}
               </p>
             </div>
-            <div className="rounded-control bg-muted px-3 py-3">
+            <div className="rounded-control bg-muted py-3 pr-3 pl-6">
               <p className="text-caption text-muted-foreground">Đã chi</p>
               <p className="mt-1 text-label font-semibold tabular-nums text-foreground">
                 {formatVndAmount(spentAmount)}
@@ -152,22 +152,24 @@ export function BudgetOverview({
         </div>
       )}
 
-      <form action={saveBudgetAction} className="flex flex-col gap-field">
-        <AppInput
-          id="amount"
-          name="amount"
-          type="text"
-          inputMode="numeric"
-          required
-          autoComplete="off"
-          label="Số tiền ngân sách (VND)"
-          defaultValue={hasBudget ? String(budgetAmount) : ''}
-          placeholder="Ví dụ: 10000000"
-        />
-        <AppButton type="submit" className="w-full">
-          Lưu ngân sách
-        </AppButton>
-      </form>
+      {hasBudget ? null : (
+        <form action={saveBudgetAction} className="flex flex-col gap-field">
+          <AppInput
+            id="amount"
+            name="amount"
+            type="text"
+            inputMode="numeric"
+            required
+            autoComplete="off"
+            label="Số tiền ngân sách (VND)"
+            defaultValue=""
+            placeholder="Ví dụ: 10000000"
+          />
+          <AppButton type="submit" className="w-full">
+            Lưu ngân sách
+          </AppButton>
+        </form>
+      )}
     </AppCard>
   )
 }

@@ -126,6 +126,86 @@ export function computeSpendingPercentage(
   return Math.round((totalSpent / monthlyBudget) * 100)
 }
 
+export type DayBudgetStatus = 'within' | 'over' | 'future' | 'untracked'
+
+export type DailyBudgetCalendarDay = {
+  date: string
+  day: number
+  spent: number
+  status: DayBudgetStatus
+  isToday: boolean
+}
+
+/**
+ * Sum transaction amounts keyed by `transaction_date` (YYYY-MM-DD).
+ * Ignores rows with a non-finite amount.
+ */
+export function sumTransactionsByDate(
+  transactions: ReadonlyArray<DatedTransactionAmountItem>
+): Map<string, number> {
+  const totals = new Map<string, number>()
+
+  for (const transaction of transactions) {
+    if (!Number.isFinite(transaction.amount)) {
+      continue
+    }
+
+    const current = totals.get(transaction.transaction_date) ?? 0
+    totals.set(transaction.transaction_date, current + transaction.amount)
+  }
+
+  return totals
+}
+
+function padDay(day: number): string {
+  return String(day).padStart(2, '0')
+}
+
+/**
+ * Build a daily spending vs daily reference budget calendar for a month.
+ * A day is "over" when spent amount is greater than the daily reference budget.
+ * Days after `today` with no spending stay unmarked as future.
+ */
+export function buildDailyBudgetCalendar(options: {
+  monthStart: string
+  daysInMonth: number
+  today: string
+  dailyBudget: number | null
+  transactions: ReadonlyArray<DatedTransactionAmountItem>
+}): DailyBudgetCalendarDay[] {
+  const spentByDate = sumTransactionsByDate(options.transactions)
+  const days: DailyBudgetCalendarDay[] = []
+  const monthPrefix = options.monthStart.slice(0, 8)
+
+  for (let day = 1; day <= options.daysInMonth; day += 1) {
+    const date = `${monthPrefix}${padDay(day)}`
+    const spent = spentByDate.get(date) ?? 0
+    const isToday = date === options.today
+    const isFuture = date > options.today
+    let status: DayBudgetStatus
+
+    if (options.dailyBudget === null || !Number.isFinite(options.dailyBudget)) {
+      status = isFuture && spent === 0 ? 'future' : 'untracked'
+    } else if (isFuture && spent === 0) {
+      status = 'future'
+    } else if (spent > options.dailyBudget) {
+      status = 'over'
+    } else {
+      status = 'within'
+    }
+
+    days.push({
+      date,
+      day,
+      spent,
+      status,
+      isToday,
+    })
+  }
+
+  return days
+}
+
 /** Aggregate dashboard spending metrics from pure building blocks. */
 export function computeSpendingOverview(options: {
   monthlyBudget: number | null
