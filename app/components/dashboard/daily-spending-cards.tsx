@@ -39,8 +39,8 @@ export function DailySpendingCards({
         <p className="text-caption text-muted-foreground">
           {hasBudget
             ? todayRemainingAmount === 0
-              ? 'Hôm nay đã dùng hết mức tham chiếu.'
-              : 'Mức tham chiếu/ngày trừ chi tiêu hôm nay.'
+              ? 'Hôm nay đã dùng hết mức tiêu mỗi ngày.'
+              : 'Mức tiêu mỗi ngày trừ chi tiêu hôm nay.'
             : 'Thiết lập ngân sách để xem mức tiêu hôm nay.'}
         </p>
       </AppCard>

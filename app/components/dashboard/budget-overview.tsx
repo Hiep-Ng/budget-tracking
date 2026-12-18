@@ -43,36 +43,34 @@ export function BudgetOverview({
 
   return (
     <AppCard className="gap-4 bg-card">
+      <p className="inline-flex items-center gap-stack text-caption font-medium text-muted-foreground">
+        <WalletIcon className="size-3.5" aria-hidden="true" />
+        Ngân sách tháng này
+      </p>
+
       <div className="grid grid-cols-[minmax(0,1fr)_7.25rem] items-start gap-inline md:grid-cols-[minmax(0,1fr)_38%] md:items-stretch md:gap-4">
-        <div className="flex min-w-0 flex-col gap-4 md:col-start-1">
-          <div className="flex items-start justify-between gap-inline">
-            <div className="flex min-w-0 flex-col gap-stack">
-              <p className="inline-flex items-center gap-stack text-caption font-medium text-muted-foreground">
-                <WalletIcon className="size-3.5" aria-hidden="true" />
-                Ngân sách tháng này
-              </p>
-              <h2 className="font-heading text-heading font-semibold text-foreground">
-                {monthLabel}
-              </h2>
-            </div>
-            <AppBadge
-              variant={
-                !hasBudget
-                  ? 'neutral'
-                  : isOverBudget
-                    ? 'danger'
-                    : barPercent >= 80
-                      ? 'warning'
-                      : 'success'
-              }
-            >
-              {!hasBudget
-                ? 'Chưa thiết lập'
+        <div className="flex min-w-0 flex-col gap-stack md:col-start-1">
+          <h2 className="font-heading text-heading font-semibold text-foreground">
+            {monthLabel}
+          </h2>
+          <AppBadge
+            variant={
+              !hasBudget
+                ? 'neutral'
                 : isOverBudget
-                  ? 'Vượt ngân sách'
-                  : `Đã dùng ${displayPercent}%`}
-            </AppBadge>
-          </div>
+                  ? 'danger'
+                  : barPercent >= 80
+                    ? 'warning'
+                    : 'success'
+            }
+            className="w-fit"
+          >
+            {!hasBudget
+              ? 'Chưa thiết lập'
+              : isOverBudget
+                ? 'Vượt ngân sách'
+                : `Đã dùng ${displayPercent}%`}
+          </AppBadge>
         </div>
 
         <div className="col-start-2 row-start-1 self-stretch md:row-span-2">

@@ -85,12 +85,9 @@ async function DashboardContent({
     today
   )
   const todayRemainingAmount =
-    overview.dailyReferenceBudget === null
+    overview.safeDailyBudget === null
       ? null
-      : computeTodayRemainingSpendable(
-          overview.dailyReferenceBudget,
-          todaySpent
-        )
+      : computeTodayRemainingSpendable(overview.safeDailyBudget, todaySpent)
   const isOverBudget =
     overview.monthlyBudget !== null &&
     overview.totalSpent > overview.monthlyBudget

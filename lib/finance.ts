@@ -55,21 +55,18 @@ export function sumTransactionsOnDate(
 
 /**
  * Amount still available to spend today.
- * Formula: max(0, dailyReferenceBudget - todaySpent).
+ * Formula: max(0, safeDailyBudget - todaySpent).
  * Returns 0 when either value is invalid.
  */
 export function computeTodayRemainingSpendable(
-  dailyReferenceBudget: number,
+  safeDailyBudget: number,
   todaySpent: number
 ): number {
-  if (
-    !Number.isFinite(dailyReferenceBudget) ||
-    !Number.isFinite(todaySpent)
-  ) {
+  if (!Number.isFinite(safeDailyBudget) || !Number.isFinite(todaySpent)) {
     return 0
   }
 
-  return Math.max(0, dailyReferenceBudget - Math.max(0, todaySpent))
+  return Math.max(0, safeDailyBudget - Math.max(0, todaySpent))
 }
 
 /** Remaining budget for the month. May be negative when overspent. */
