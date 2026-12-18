@@ -7,7 +7,7 @@ import {
   AppInput,
 } from '@/app/components/shared'
 import { formatVndAmount } from '@/lib/finance'
-import { AccountantSceneSlot } from './accountant-scene-slot'
+import { PetPortraitSlot } from './pet-portrait-slot'
 
 type BudgetOverviewProps = {
   monthLabel: string
@@ -48,8 +48,8 @@ export function BudgetOverview({
         Ngân sách tháng này
       </p>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_7.25rem] items-start gap-inline md:grid-cols-[minmax(0,1fr)_38%] md:items-stretch md:gap-4">
-        <div className="flex min-w-0 flex-col gap-stack md:col-start-1">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-3 min-[376px]:grid-cols-[minmax(0,1fr)_6.25rem] min-[376px]:gap-inline md:grid-cols-[minmax(0,1fr)_26%] md:gap-4 lg:grid-cols-[minmax(0,1fr)_33%]">
+        <div className="col-start-1 row-start-1 flex min-w-0 flex-col gap-stack self-center md:self-start">
           <h2 className="font-heading text-heading font-semibold text-foreground">
             {monthLabel}
           </h2>
@@ -73,11 +73,11 @@ export function BudgetOverview({
           </AppBadge>
         </div>
 
-        <div className="col-start-2 row-start-1 self-stretch md:row-span-2">
-          <AccountantSceneSlot />
+        <div className="col-start-2 row-start-1 hidden min-w-0 self-center min-[376px]:block md:row-span-2">
+          <PetPortraitSlot />
         </div>
 
-        <div className="col-span-2 col-start-1 row-start-2 flex min-w-0 flex-col gap-4 md:col-span-1">
+        <div className="col-start-1 row-start-2 flex min-w-0 flex-col gap-4 min-[376px]:col-span-2 md:col-span-1">
           {loadError ? (
             <p className="text-label text-destructive" role="alert">
               {loadError}
