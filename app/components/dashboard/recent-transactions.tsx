@@ -5,6 +5,7 @@ import {
   ChevronRightIcon,
   CircleHelpIcon,
   ClapperboardIcon,
+  HandCoinsIcon,
   HeartPulseIcon,
   HouseIcon,
   PlusIcon,
@@ -39,6 +40,7 @@ const CATEGORY_ICONS: Record<
   health: HeartPulseIcon,
   entertainment: ClapperboardIcon,
   family: UsersIcon,
+  more: HandCoinsIcon,
   other: CircleHelpIcon,
 }
 
