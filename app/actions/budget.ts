@@ -6,7 +6,7 @@ import { getCurrentUser } from '@/lib/session'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import {
   getCurrentMonthStart,
-  parsePositiveIntegerAmount,
+  parseIntegerAmount,
 } from '@/lib/budget'
 
 export type CurrentBudget = {
@@ -79,7 +79,7 @@ export async function saveBudgetAction(formData: FormData) {
     redirect('/login')
   }
 
-  const amount = parsePositiveIntegerAmount(formData.get('amount'))
+  const amount = parseIntegerAmount(formData.get('amount'))
 
   if (amount === null) {
     redirect('/dashboard?error=invalid_amount')

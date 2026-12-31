@@ -203,16 +203,19 @@ export function buildDailyBudgetCalendar(options: {
   return days
 }
 
+
 /** Aggregate dashboard spending metrics from pure building blocks. */
 export function computeSpendingOverview(options: {
   monthlyBudget: number | null
   totalSpent: number
+  netTransactionAmount: number
   daysInMonth: number
   remainingDays: number
 }): SpendingOverview {
   const totalSpent = Number.isFinite(options.totalSpent)
-    ? Math.max(0, options.totalSpent)
+    ? options.totalSpent
     : 0
+
   const monthlyBudget = options.monthlyBudget
 
   if (monthlyBudget === null || !Number.isFinite(monthlyBudget)) {
@@ -226,15 +229,21 @@ export function computeSpendingOverview(options: {
     }
   }
 
-  const remainingBudget = computeRemainingBudget(monthlyBudget, totalSpent)
+  const remainingBudget = computeRemainingBudget(
+    monthlyBudget,
+    options.netTransactionAmount
+  )
+
   const dailyReferenceBudget = computeDailyReferenceBudget(
     monthlyBudget,
     options.daysInMonth
   )
+
   const safeDailyBudget = computeSafeDailyBudget(
     remainingBudget,
     options.remainingDays
   )
+
   const spendingPercentage = computeSpendingPercentage(
     totalSpent,
     monthlyBudget
@@ -250,7 +259,23 @@ export function computeSpendingOverview(options: {
   }
 }
 
+
 /** Format amount as Vietnamese currency, e.g. "1.500.000 ₫". */
 export function formatVndAmount(amount: number): string {
   return `${new Intl.NumberFormat('vi-VN').format(amount)} ₫`
+}
+
+/** Sum positive transactions only (actual spending). */
+export function sumPositiveTransactions(
+  transactions: ReadonlyArray<TransactionAmountItem>
+): number {
+  let total = 0
+
+  for (const transaction of transactions) {
+    if (Number.isFinite(transaction.amount) && transaction.amount > 0) {
+      total += transaction.amount
+    }
+  }
+
+  return total
 }

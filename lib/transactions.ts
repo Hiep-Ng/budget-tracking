@@ -9,6 +9,7 @@ export const TRANSACTION_CATEGORIES = [
   'health',
   'entertainment',
   'family',
+  'more',
   'other',
 ] as const
 
@@ -24,6 +25,7 @@ export const TRANSACTION_CATEGORY_LABELS: Record<TransactionCategory, string> =
     health: 'Sức khỏe',
     entertainment: 'Giải trí',
     family: 'Gia đình',
+    more: 'Thêm tiền',
     other: 'Khác',
   }
 

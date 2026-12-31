@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCurrentUser } from '@/lib/session'
 import { supabaseAdmin } from '@/lib/supabase-admin'
-import { parsePositiveIntegerAmount } from '@/lib/budget'
+import { parseIntegerAmount } from '@/lib/budget'
 import {
   getCurrentMonthDateRange,
   getMonthDateRange,
@@ -155,7 +155,7 @@ export async function createTransactionAction(formData: FormData) {
     redirect('/login')
   }
 
-  const amount = parsePositiveIntegerAmount(formData.get('amount'))
+  const amount = parseIntegerAmount(formData.get('amount'))
   const category = parseTransactionCategory(formData.get('category'))
   const transactionDate = parseTransactionDate(
     formData.get('transaction_date')
@@ -263,7 +263,7 @@ export async function updateTransactionAction(formData: FormData) {
   }
 
   const transactionId = parseTransactionId(formData.get('transactionId'))
-  const amount = parsePositiveIntegerAmount(formData.get('amount'))
+  const amount = parseIntegerAmount(formData.get('amount'))
   const category = parseTransactionCategory(formData.get('category'))
   const transactionDate = parseTransactionDate(
     formData.get('transaction_date')

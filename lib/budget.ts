@@ -27,23 +27,27 @@ export function formatBudgetMonthLabel(monthStart: string): string {
   return `Tháng ${Number(month)}/${year}`
 }
 
-export function parsePositiveIntegerAmount(
+export function parseIntegerAmount(
   raw: FormDataEntryValue | null
 ): number | null {
   const value = String(raw ?? '').trim()
 
-  // Only whole positive integers: no signs, decimals, leading zeros, or empty.
-  if (!/^[1-9]\d*$/.test(value)) {
+  // Whole non-zero integers, positive or negative.
+  // No decimals, leading zeros, or empty values.
+  if (!/^-?[1-9]\d*$/.test(value)) {
     return null
   }
 
-  if (value.length > 15) {
+  // Keep the existing 15-digit limit, excluding the minus sign.
+  const digits = value.startsWith('-') ? value.slice(1) : value
+
+  if (digits.length > 15) {
     return null
   }
 
   const amount = Number(value)
 
-  if (!Number.isSafeInteger(amount) || amount <= 0) {
+  if (!Number.isSafeInteger(amount) || amount === 0) {
     return null
   }
 

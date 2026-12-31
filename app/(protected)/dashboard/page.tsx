@@ -15,6 +15,7 @@ import {
   computeSpendingOverview,
   computeTodayRemainingSpendable,
   sumTransactions,
+  sumPositiveTransactions,
   sumTransactionsOnDate,
 } from '@/lib/finance'
 import { getTodayInVietnam } from '@/lib/transactions'
@@ -72,13 +73,19 @@ async function DashboardContent({
     budgetResult.ok && budgetResult.budget
       ? budgetResult.budget.amount
       : null
-  const totalSpent = sumTransactions(transactionsResult.transactions)
-  const overview = computeSpendingOverview({
-    monthlyBudget,
-    totalSpent,
-    daysInMonth: getDaysInMonth(budgetResult.monthStart),
-    remainingDays: getRemainingDaysInMonth(budgetResult.monthStart),
-  })
+// Chỉ tính giao dịch dương để hiển thị số tiền đã chi
+const totalSpent = sumPositiveTransactions(transactionsResult.transactions)
+
+// Tổng thuần dùng để tính số dư, bao gồm cả giao dịch âm
+const netTransactionAmount = sumTransactions(transactionsResult.transactions)
+
+const overview = computeSpendingOverview({
+  monthlyBudget,
+  totalSpent,
+  netTransactionAmount,
+  daysInMonth: getDaysInMonth(budgetResult.monthStart),
+  remainingDays: getRemainingDaysInMonth(budgetResult.monthStart),
+})
   const today = getTodayInVietnam(now)
   const todaySpent = sumTransactionsOnDate(
     transactionsResult.transactions,
