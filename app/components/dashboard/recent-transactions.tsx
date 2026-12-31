@@ -5,6 +5,7 @@ import {
   ChevronRightIcon,
   CircleHelpIcon,
   ClapperboardIcon,
+  HandCoinsIcon,
   HeartPulseIcon,
   HouseIcon,
   PlusIcon,
@@ -40,6 +41,7 @@ const CATEGORY_ICONS: Record<
   entertainment: ClapperboardIcon,
   family: UsersIcon,
   other: CircleHelpIcon,
+  more: HandCoinsIcon,
 }
 
 function CategoryIcon({ category }: { category: string }) {
