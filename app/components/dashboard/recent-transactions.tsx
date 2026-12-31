@@ -42,7 +42,7 @@ const CATEGORY_ICONS: Record<
   family: UsersIcon,
   more: HandCoinsIcon,
   other: CircleHelpIcon,
-  more: HandCoinsIcon,
+
 }
 
 function CategoryIcon({ category }: { category: string }) {
